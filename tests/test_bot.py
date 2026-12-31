@@ -14,7 +14,7 @@ JETZT = datetime(2027, 1, 10, 2, 0, tzinfo=timezone.utc)
 
 
 def mach(n, status="test", tage=3, folgen=1):
-    return {"id": str(n), "titel": f"S{n}", "idee": "x", "chance": 80, "seed": 1, "status": status, "figuren": {},
+    return {"id": str(n), "titel": f"S{n}", "idee": "x", "chance": 80, "status": status, "figuren": {},
             "folgen": [{"titel": "t", "zusammenfassung": "z", "geplant": (JETZT - timedelta(days=tage)).isoformat(),
                         "posts": {"tiktok": f"{n}-{k}"}, "aufrufe": {}, "punkte": None} for k in range(folgen)]}
 
@@ -65,7 +65,7 @@ def test_ganzer_tageslauf(monkeypatch, tmp_path):
             return pruefen({"ideen": [{"titel": f"I{n}", "idee": "x", "chance": 90 - 8 * n} for n in range(12)]})
         return pruefen({"ok": True} if "Prüfe" in prompt else json.loads(json.dumps(DREHBUCH)))
 
-    def bild(cfg, prompt, seed, ziel, **_):
+    def bild(cfg, prompt, ziel, **_):
         assert "small brown dog" in prompt
         subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=1024x1024", "-frames:v", "1", ziel], check=True)
     monkeypatch.setattr(ki, "frage", frage)
@@ -128,3 +128,12 @@ def test_schluessel_saeubern(monkeypatch):
     with pytest.raises(ki.KIFehler) as e:
         haupt.schluessel_saeubern()
     assert "geheim" not in str(e.value)
+
+
+def test_bildanfrage_nur_erlaubte_felder(monkeypatch, tmp_path):
+    gesendet = []
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "b")
+    monkeypatch.setattr(ki, "_cloudflare", lambda m, d: gesendet.append(d) or {"image": "aGk="})
+    ki.bild(CFG, "cat", tmp_path / "b.jpg")
+    assert set(gesendet[0]) == {"prompt", "steps"} and (tmp_path / "b.jpg").read_bytes() == b"hi"

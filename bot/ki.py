@@ -12,6 +12,16 @@ class KIFehler(RuntimeError):
     pass
 
 
+def _grund(antwort):
+    """Fehlercode plus Begründung des Anbieters."""
+    try:
+        d = antwort.json()
+        text = "; ".join(str(f.get("message")) for f in d["errors"]) if d.get("errors") else d["error"]["message"]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        text = ""
+    return f"HTTP {antwort.status_code} {text[:200]}".strip()
+
+
 def _json_aus(text):
     text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
     start = min((i for i in (text.find("{"), text.find("[")) if i >= 0), default=-1)
@@ -67,7 +77,7 @@ def frage(cfg, prompt, pruefen=lambda d: d, warten=time.sleep):
                 return pruefen(_json_aus(funktion(modell, prompt)))
             except requests.HTTPError as e:
                 code = e.response.status_code
-                fehler.append(f"{modell}: HTTP {code}")
+                fehler.append(f"{modell}: {_grund(e.response)}")
                 if code not in (429, 500, 502, 503, 504):
                     break
                 if versuch == 0:
@@ -77,17 +87,17 @@ def frage(cfg, prompt, pruefen=lambda d: d, warten=time.sleep):
     raise KIFehler("Keine Text-KI hat brauchbar geantwortet: " + "; ".join(fehler))
 
 
-def bild(cfg, prompt, seed, ziel, warten=time.sleep):
+def bild(cfg, prompt, ziel, warten=time.sleep):
     if not _hat_cloudflare():
         raise KIFehler("CLOUDFLARE_ACCOUNT_ID oder CLOUDFLARE_API_TOKEN fehlt.")
     for versuch in range(3):
         try:
             res = _cloudflare(cfg["ki"]["cloudflare_bildmodell"],
-                              {"prompt": prompt[:2000], "steps": 4, "seed": seed + versuch})
+                              {"prompt": prompt[:2000], "steps": 4})   # weitere Felder lehnt das Modell ab
             ziel.write_bytes(base64.b64decode(res["image"]))
             return
         except requests.HTTPError as e:
-            grund = f"HTTP {e.response.status_code}"
+            grund = _grund(e.response)
         except (requests.RequestException, KeyError, TypeError, ValueError) as e:
             grund = type(e).__name__
         if versuch < 2:

@@ -70,7 +70,7 @@ def drehen(cfg, s):
         bilder = []
         for i, szene in enumerate(d["szenen"]):
             bilder.append(tmp / f"bild{i}.jpg")
-            ki.bild(cfg, story.bildprompt(cfg, d, szene), s["seed"], bilder[-1])
+            ki.bild(cfg, story.bildprompt(cfg, d, szene), bilder[-1])
         laenge = film.baue(tmp, [x["text"] for x in d["szenen"]], bilder, datei)
     print(f"  Video fertig: {datei.name}, {laenge:.0f} s")
     return d, datei
@@ -116,7 +116,7 @@ def tageslauf(probe=False, erzwingen=False):
                                                 for i in alle if i not in neu])[-200:]
     kandidaten = serien + [{
         "id": f"{jetzt:%y%m%d%H%M}-{n}", "titel": i["titel"], "idee": i["idee"], "chance": i["chance"],
-        "seed": int(f"{jetzt:%d%H%M}") + n, "status": "test",
+        "status": "test",
         "figuren": {}, "folgen": []} for n, i in enumerate(neu)]
     if probe:
         kandidaten = kandidaten[:1]
@@ -180,7 +180,7 @@ def pruefen():
             probleme.append(name)
     with tempfile.TemporaryDirectory() as t:
         versuch("Text-KI", lambda: ki.frage(cfg, 'Antworte nur mit {"ok": true}'))
-        versuch("Bild-KI", lambda: ki.bild(cfg, "a happy cat", 1, Path(t) / "x.jpg") or "Bild erstellt")
+        versuch("Bild-KI", lambda: ki.bild(cfg, "a happy cat", Path(t) / "x.jpg") or "Bild erstellt")
         versuch("Buffer", lambda: ", ".join(buffer.kanaele(cfg["plattformen"])[1]))
     return probleme
 
