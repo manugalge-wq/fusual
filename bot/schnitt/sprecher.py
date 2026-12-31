@@ -86,10 +86,10 @@ def _stimme(name):
             noise_scale=0.6, noise_scale_w=0.7))
     tts = so.OfflineTts(so.OfflineTtsConfig(model=modell))
 
-    def sprich(text, tempo):
+    def sprich(text, tempo, person=SPRECHER):
         if name == "supertonic":
             c = so.GenerationConfig()
-            c.sid, c.num_steps, c.speed, c.extra = SPRECHER, 12, tempo, {"lang": "de"}
+            c.sid, c.num_steps, c.speed, c.extra = person, 12, tempo, {"lang": "de"}
             a = tts.generate(text, c)
         else:
             a = tts.generate(text, sid=0, speed=tempo * 0.82)     # Thorsten spricht von Haus aus sehr schnell
@@ -320,8 +320,9 @@ def _aufnahme(sprich, ohr, satz, tempo):
     return beste[1:]
 
 
-def erzaehle(text, stimmung="ruhig", stimme=None):
-    """-> (ton float32 mono, 48000, [(wort, start, ende)]). Unbekannte Stimmung zählt als "ruhig"."""
+def erzaehle(text, stimmung="ruhig", stimme=None, person=None, hoehe=1.0):
+    """-> (ton float32 mono, 48000, [(wort, start, ende)]). Unbekannte Stimmung zählt als "ruhig".
+    person: Nummer der Supertonic-Stimme (0-4 weiblich, 5-9 männlich), hoehe: unter 1 tiefer, über 1 höher."""
     s = STIMMUNGEN.get(stimmung, STIMMUNGEN["ruhig"])
     liste = saetze(text)
     if not liste:
@@ -333,6 +334,12 @@ def erzaehle(text, stimmung="ruhig", stimme=None):
             raise
         print(f"Hauptstimme nicht verfügbar, nehme Thorsten: {e}")
         sprich = _stimme("thorsten")
+    if person is not None or hoehe != 1.0:
+        grund, wer = sprich, SPRECHER if person is None else person
+
+        def sprich(satz, tempo):      # schneller abspielen = höher; das Sprechtempo gleicht es aus
+            ton, sr = grund(satz, tempo / hoehe, wer)
+            return ton, round(sr * hoehe)
     ohr = _ohr()
 
     teile, zeiten, pos = [], [], 0
