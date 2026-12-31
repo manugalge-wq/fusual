@@ -115,3 +115,16 @@ def test_buffer_anfrage(monkeypatch):
         buffer.plane("tiktok", "k", {"video": {"url": "u"}}, "t", "x", JETZT)
     assert len(gesendet) == 1
     assert gesendet[0]["variables"]["i"]["metadata"] == {"tiktok": {"isAiGenerated": True}}
+
+
+def test_schluessel_saeubern(monkeypatch):
+    for n in ("GEMINI_API_KEY", "BUFFER_API_KEY", "CLOUDFLARE_API_TOKEN"):
+        monkeypatch.setenv(n, "")
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a1" * 16 + "\n")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", " geheim\n")
+    haupt.schluessel_saeubern()
+    assert haupt.os.environ["CLOUDFLARE_API_TOKEN"] == "geheim"
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "curl geheim")
+    with pytest.raises(ki.KIFehler) as e:
+        haupt.schluessel_saeubern()
+    assert "geheim" not in str(e.value)

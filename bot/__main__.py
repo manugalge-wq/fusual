@@ -3,6 +3,8 @@ python -m bot --probe    Videos drehen, aber nichts veröffentlichen
 python -m bot --pruefen  nur die Zugänge testen"""
 import argparse
 import json
+import os
+import re
 import sys
 import tempfile
 from datetime import datetime, timedelta, timezone
@@ -15,6 +17,20 @@ from . import ablage, buffer, film, ki, story, strategie
 
 WURZEL = Path(__file__).resolve().parent.parent
 STAND, AUSGABE = WURZEL / "state" / "stories.json", WURZEL / "ausgabe"
+
+
+def schluessel_saeubern():
+    """Beim Kopieren rutschen leicht Leerzeichen oder Zeilenumbrüche mit. Zeigt nie den Inhalt an."""
+    for name in ("GEMINI_API_KEY", "CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN", "BUFFER_API_KEY"):
+        wert = os.environ.get(name, "")
+        if len(wert.split()) > 1:
+            raise ki.KIFehler(f"{name} enthält mehrere Wörter oder Zeilen. Bitte nur den Schlüssel selbst eintragen.")
+        os.environ[name] = wert.strip()
+        if not wert.isascii():
+            raise ki.KIFehler(f"{name} enthält ungültige Zeichen. Bitte neu kopieren und eintragen.")
+    konto = os.environ["CLOUDFLARE_ACCOUNT_ID"]
+    if konto and not re.fullmatch(r"[0-9a-fA-F]{32}", konto):
+        raise ki.KIFehler("CLOUDFLARE_ACCOUNT_ID ist keine Account-ID (32 Zeichen, nur 0-9 und a-f).")
 
 
 def laden():
@@ -176,6 +192,7 @@ if __name__ == "__main__":
     a.add_argument("--erzwingen", action="store_true", help="auch wenn heute schon geplant wurde")
     a = a.parse_args()
     try:
+        schluessel_saeubern()
         probleme = pruefen() if a.pruefen else tageslauf(a.probe, a.erzwingen)
     except (ki.KIFehler, buffer.BufferFehler) as e:
         probleme = [str(e)]
