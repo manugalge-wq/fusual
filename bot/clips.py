@@ -36,7 +36,7 @@ def main(auswahl=""):
         with tempfile.TemporaryDirectory() as tmp:
             ziel, t = Path(tmp) / name(s["nr"]), time.time()
             try:
-                for schritte, sek in ((6, 5.0), (4, 4.0), (4, 3.0)):      # sparsamer, wenn das Kontingent knapp wird
+                for schritte, sek in ((4, 4.0), (4, 3.0)):      # sparsamer, wenn das Kontingent knapp wird
                     try:
                         animation.wan(VORLAGEN / f"{s['nr']:02}.jpg", STIL + s["bewegung"], ziel, sek, schritte)
                         break

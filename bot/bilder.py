@@ -22,7 +22,6 @@ VORLAGEN = WURZEL / "state" / "filme" / NAME      # wird mit dem Stand gespeiche
 STIL = ("Hand-drawn 2D anime film still, traditional cel animation, clean confident ink lines, flat cel shading with two tones, expressive natural body language, "
         "detailed hand-painted gouache background, cinematic composition, natural film colours, not 3D, not glossy, not a photo")
 ENDE = "Every character is fully clothed. Vertical composition. No text, no letters, no signs, no watermark."
-TREPPE = (8, 9, 16)      # gleicher Ort: leeres Treppenhaus als Vorlage
 ORT = ("Empty narrow old apartment stairwell without any people, worn wooden steps, brown wooden banister, cracked grey plaster walls, "
        "one small landing window, low-angle view up the stairs, soft daylight")
 
@@ -75,7 +74,7 @@ def main(auswahl=""):
         if s["nr"] not in nummern:
             continue
         figuren = namen(film, s)
-        ort = VORLAGEN / "Ort.jpg" if s["nr"] in TREPPE else None
+        ort = VORLAGEN / "Ort.jpg" if s.get("ort") else None
         vorlagen = [klein(VORLAGEN / f"{n}.jpg", kopf=True) for n in figuren] + ([klein(ort)] if ort else [])
         try:
             ki.bild(cfg, prompt(film, s, figuren, ort), VORLAGEN / f"{s['nr']:02}.jpg", vorlagen)
