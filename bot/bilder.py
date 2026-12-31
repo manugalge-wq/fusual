@@ -81,13 +81,15 @@ def main(auswahl=""):
             print(f"Szene {s['nr']} fertig")
         except ki.KIFehler as e:
             fehler += 1
-            print(f"::warning::Szene {s['nr']}: {e}")
+            print(f"::warning::Szene {s['nr']}: {str(e)[:300]}")
+            if "daily free allocation" in str(e):      # heute kommt kein Bild mehr
+                break
     paket = WURZEL / f"bilder-{datetime.now():%y%m%d%H%M}.zip"
     with zipfile.ZipFile(paket, "w") as z:
         for b in sorted(VORLAGEN.glob("*.jpg")):
             z.write(b, b.name)
     print("Paket: " + (ablage.hochladen(paket) if os.environ.get("GITHUB_REPOSITORY") else str(paket)))
-    if fehler == len(nummern):
+    if fehler and not any((VORLAGEN / f"{n:02}.jpg").exists() for n in nummern):
         raise RuntimeError("Kein Bild wurde fertig.")
 
 

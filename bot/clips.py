@@ -10,7 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
-from . import ablage, animation
+from . import ablage, animation, bilder
 from .bilder import FILM, NAME, VORLAGEN
 
 STIL = ("High-end 3D animated feature film, lively exaggerated acting, consistent character design, face and clothes stay exactly the same, natural weight and timing, "
@@ -32,6 +32,10 @@ def main(auswahl=""):
     da, fertig = vorhanden(), 0
     offen = [s for s in film["szenen"] if (s["nr"] in nummern if nummern else name(s["nr"]) not in da)]
     offen.sort(key=lambda s: nummern.index(s["nr"]) if nummern else s["nr"])
+    ohne_bild = [str(s["nr"]) for s in offen if not (VORLAGEN / f"{s['nr']:02}.jpg").exists()]
+    if ohne_bild:
+        bilder.main(",".join(ohne_bild))
+        offen = [s for s in offen if (VORLAGEN / f"{s['nr']:02}.jpg").exists()]
     for s in offen:
         with tempfile.TemporaryDirectory() as tmp:
             ziel, t = Path(tmp) / name(s["nr"]), time.time()
