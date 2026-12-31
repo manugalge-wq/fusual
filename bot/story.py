@@ -40,7 +40,7 @@ Antworte nur als JSON:
 def _pruefe_drehbuch(cfg, d):
     szenen = d["szenen"]
     if not 5 <= len(szenen) <= 12:
-        raise ValueError("falsche Szenenzahl")
+        raise ValueError(f"{len(szenen)} Szenen statt {cfg['geschichten']['szenen']}")
     woerter = 0
     for s in szenen:
         if not s["text"].strip() or not s["bild"].strip():
@@ -48,7 +48,7 @@ def _pruefe_drehbuch(cfg, d):
         woerter += len(s["text"].split())
     ziel = cfg["geschichten"]["woerter"]
     if not ziel * 0.5 <= woerter <= ziel * 1.6:
-        raise ValueError(f"falsche Länge: {woerter} Wörter")
+        raise ValueError(f"alle Szenentexte zusammen haben {woerter} Wörter, es sollen etwa {ziel} sein")
     d["titel"], d["beschreibung"] = d["titel"].strip()[:80], d["beschreibung"].strip()[:600]
     d["figuren"] = {str(k): str(v) for k, v in d["figuren"].items()}
     d["hashtags"] = ["#" + str(h).strip().lstrip("#").replace(" ", "") for h in d["hashtags"]][:5]
@@ -71,7 +71,8 @@ def drehbuch(cfg, story):
 {auftrag}
 {REGELN}
 
-- Genau {g['szenen']} Szenen, zusammen etwa {g['woerter']} gesprochene Wörter, kurze einfache Sätze.
+- Genau {g['szenen']} Szenen, zusammen etwa {g['woerter']} gesprochene Wörter.
+  Das sind rund {g['woerter'] // g['szenen']} Wörter pro Szene, also meist zwei kurze, einfache Sätze.
 - Szene 1 beginnt mitten im Problem und macht sofort neugierig. Keine Begrüßung.
 - Zahlen ausschreiben, keine Emojis im gesprochenen Text.
 - "bild": englische Bildbeschreibung, was genau zu sehen ist. Figuren beim Namen nennen. Keine Schrift im Bild.

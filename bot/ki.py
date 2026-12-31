@@ -27,7 +27,7 @@ def _json_aus(text):
     start = min((i for i in (text.find("{"), text.find("[")) if i >= 0), default=-1)
     if start < 0:
         raise ValueError("keine JSON-Antwort")
-    return json.JSONDecoder().raw_decode(text[start:])[0]
+    return json.JSONDecoder(strict=False).raw_decode(text[start:])[0]
 
 
 def _gemini(modell, prompt):
@@ -72,18 +72,25 @@ def frage(cfg, prompt, pruefen=lambda d: d, warten=time.sleep):
         raise KIFehler("Kein KI-Zugang: GEMINI_API_KEY oder die Cloudflare-Schlüssel fehlen.")
     fehler = []
     for funktion, modell in wege:
-        for versuch in range(2):
+        hinweis = ""
+        for versuch in range(3):
             try:
-                return pruefen(_json_aus(funktion(modell, prompt)))
+                return pruefen(_json_aus(funktion(modell, prompt + hinweis)))
             except requests.HTTPError as e:
                 code = e.response.status_code
                 fehler.append(f"{modell}: {_grund(e.response)}")
                 if code not in (429, 500, 502, 503, 504):
                     break
-                if versuch == 0:
+                if versuch < 2:
                     warten(30)
-            except (requests.RequestException, ValueError, KeyError, TypeError, IndexError, AttributeError) as e:
+            except requests.RequestException as e:   # vor ValueError: manche Netzfehler sind beides
                 fehler.append(f"{modell}: {type(e).__name__}")
+            except (ValueError, KeyError, TypeError, IndexError, AttributeError) as e:
+                grund = f"{type(e).__name__}: {e}"[:200]
+                fehler.append(f"{modell}: {grund}")
+                print(f"  Antwort von {modell} abgelehnt ({grund})")
+                hinweis = (f"\n\nDeine letzte Antwort war unbrauchbar ({grund}). "
+                           "Halte dich genau an die Vorgaben und antworte nur mit gültigem, vollständigem JSON.")
     raise KIFehler("Keine Text-KI hat brauchbar geantwortet: " + "; ".join(fehler))
 
 

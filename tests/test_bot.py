@@ -137,3 +137,20 @@ def test_bildanfrage_nur_erlaubte_felder(monkeypatch, tmp_path):
     monkeypatch.setattr(ki, "_cloudflare", lambda m, d: gesendet.append(d) or {"image": "aGk="})
     ki.bild(CFG, "cat", tmp_path / "b.jpg")
     assert set(gesendet[0]) == {"prompt", "steps"} and (tmp_path / "b.jpg").read_bytes() == b"hi"
+
+
+def test_ki_bekommt_grund_und_bessert_nach(monkeypatch):
+    for n in ("CLOUDFLARE_ACCOUNT_ID", "CLOUDFLARE_API_TOKEN"):
+        monkeypatch.setenv(n, "x")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    fragen = []
+
+    def antwort(modell, prompt):
+        fragen.append(prompt)
+        d = json.loads(json.dumps(DREHBUCH))
+        if len(fragen) == 1:
+            d["szenen"] = d["szenen"][:2]
+        return json.dumps(d)
+    monkeypatch.setattr(ki, "_cf_text", antwort)
+    assert ki.frage(CFG, "los", lambda x: story._pruefe_drehbuch(CFG, x))["titel"]
+    assert len(fragen) == 2 and "2 Szenen statt 8" in fragen[1]
