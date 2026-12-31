@@ -11,10 +11,15 @@ geschichten:
     Dramatische Anime-Kurzgeschichten über Außenseiter, meist Tiere mit menschlichen
     Zügen, die für ihre Familie oder Freunde alles geben. Hoher Einsatz, ein Rückschlag,
     eine überraschende Wendung und immer ein gutes Ende. Jede Geschichte spielt in einer
-    anderen Welt: Kampfsport, Rennen, Küche, Musik, Rettung, Schule, Fantasie.
+    anderen Welt.
     Das Ende ist abgeschlossen, die Figuren taugen aber für weitere Folgen.
+  welten: [Untergrund-Boxring, Nachtmarkt-Küche, Leuchtturm im Sturm, Bergrettung, schwebende Inseln, Zirkus,
+    Unterwasserstadt, Feuerwehr, alte Bibliothek mit Magie, Wüstenkarawane, Raumstation, Straßenmusik,
+    Ninja-Dorf, Krankenhaus bei Nacht, Drachenzucht, U-Bahn einer Neonstadt, Eiswüste, Bauernhof in Not,
+    Piratenschiff, Schule für Außenseiter, Roboterwerkstatt, verlassener Freizeitpark, Tanzbühne, Postbote im Krieg der Wolken,
+    Tierheim, Bäckerei kurz vor dem Aus, Dschungeltempel, Fußball auf der Straße, Zauberwald, Hafen im Nebel]
   bildstil: >
-    cinematic anime film still, detailed cel shading, dramatic rim lighting,
+    masterpiece cinematic anime film still, highly detailed, crisp line art, detailed cel shading, dramatic rim lighting,
     dynamic low camera angle, intense emotion, rich colors, main subject centered
   szenen: 8
   woerter: 120        # ungefähr 50 Sekunden
@@ -31,4 +36,4 @@ auswahl:
 ki:
   gemini_modelle: [gemini-flash-latest, gemini-3.8-flash]
   cloudflare_textmodelle: ["@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"]
-  cloudflare_bildmodell: "@cf/black-forest-labs/flux-1-schnell"
+  cloudflare_bildmodelle: ["@cf/black-forest-labs/flux-2-klein-4b", "@cf/black-forest-labs/flux-1-schnell"]

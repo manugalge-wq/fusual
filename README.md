@@ -32,8 +32,11 @@ Anhalten: *Actions → Story-Bot → ⋯ → Disable workflow*. Bei Problemen sc
 Stil, Uhrzeiten und Grenzwerte stehen in `config.yaml`, der aktuelle Stand in `state/stories.json`.
 
 ## Bekannte Grenzen
-- Die Videos bestehen aus KI-Bildern mit Kamerafahrt, nicht aus bewegten KI-Filmszenen.
+- Die Videos bestehen aus KI-Bildern mit 3D-Kamerafahrt, Schnitten und Effekten, nicht aus voll animierten KI-Filmszenen.
 - Gratis-Kontingente können sich ändern. Reichen sie nicht, entstehen weniger Videos, es entstehen keine Kosten.
 - GitHub Actions ist für Software-Projekte gedacht. GitHub könnte einen reinen Posting-Bot einschränken.
 - Buffer schafft das direkte Anhängen von Videoadressen zum 14. April 2027 ab. Der neue Weg ist eingebaut,
   aber noch nicht mit einem echten Konto getestet.
+
+## Verwendete freie Modelle
+Real-ESRGAN animevideov3 (BSD-3, Xintao Wang), Depth Anything V2 Small (Apache-2.0), Piper-Stimme Thorsten (CC0).

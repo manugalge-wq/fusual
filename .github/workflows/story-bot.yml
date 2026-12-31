@@ -17,13 +17,13 @@ concurrency:
 jobs:
   bot:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12", cache: pip}
       - uses: actions/cache@v4
-        with: {path: modelle, key: stimme-thorsten-medium}
+        with: {path: modelle, key: modelle-v2}
       - run: sudo apt-get update -q && sudo apt-get install -yq ffmpeg fonts-dejavu-core
       - run: pip install -q -r requirements.txt
       - name: Bot starten

@@ -1,4 +1,6 @@
 """Ideen, Vorauswahl und Drehbücher."""
+import random
+
 from . import ki
 
 REGELN = """Feste Regeln:
@@ -11,6 +13,7 @@ REGELN = """Feste Regeln:
 def ideen(cfg, anzahl, bisher, gut, schlecht):
     g = cfg["geschichten"]
     n = cfg["auswahl"]["ideen_pro_tag"]
+    welten = random.sample(g["welten"], min(n, len(g["welten"])))
     prompt = f"""Du entwickelst Kurzvideo-Geschichten für Reels, TikTok und Shorts. Sprache: {g['sprache']}.
 Art der Geschichten: {g['art']}
 {REGELN}
@@ -19,7 +22,9 @@ Das lief auf diesem Kanal gut: {gut or 'noch keine Daten'}
 Das lief schlecht: {schlecht or 'noch keine Daten'}
 Schon benutzt, nicht wiederholen: {bisher or 'nichts'}
 
-Denke dir {n} deutlich verschiedene Ideen aus. Beurteile danach jede streng wie ein Redakteur:
+Denke dir {n} Ideen aus, je eine für diese Welten: {'; '.join(welten)}.
+Hauptfiguren, Konflikte und Titel müssen sich klar unterscheiden. Höchstens eine Idee dreht sich um Rennen oder Turniere.
+Vermeide Titel nach dem Muster "Der mutige X und das große Y". Beurteile danach jede streng wie ein Redakteur:
 Wie wahrscheinlich bleibt man nach den ersten 2 Sekunden dran, schaut bis zum Ende und teilt das Video?
 Nutze die ganze Skala von 0 bis 100.
 
@@ -46,8 +51,10 @@ def _pruefe_drehbuch(cfg, d):
         if not s["text"].strip() or not s["bild"].strip():
             raise ValueError("leere Szene")
         woerter += len(s["text"].split())
+        if s.get("stimmung") not in ("ruhig", "spannend", "action"):
+            s["stimmung"] = "spannend"
     ziel = cfg["geschichten"]["woerter"]
-    if not ziel * 0.5 <= woerter <= ziel * 1.6:
+    if not ziel * 0.75 <= woerter <= ziel * 1.6:
         raise ValueError(f"alle Szenentexte zusammen haben {woerter} Wörter, es sollen etwa {ziel} sein")
     d["titel"], d["beschreibung"] = d["titel"].strip()[:80], d["beschreibung"].strip()[:600]
     d["figuren"] = {str(k): str(v) for k, v in d["figuren"].items()}
@@ -77,12 +84,14 @@ def drehbuch(cfg, story):
 - Szene 1 oder 2 sagt klar, was die Hauptfigur will und warum es ihr so wichtig ist.
 - Zahlen ausschreiben, keine Emojis im gesprochenen Text.
 - "bild": englische Bildbeschreibung, was genau zu sehen ist. Figuren beim Namen nennen. Keine Schrift im Bild.
+  Immer mitten in einer Bewegung, mit klarem Vordergrund und tiefem Hintergrund. Blickwinkel von Szene zu Szene wechseln.
+- "stimmung": "ruhig", "spannend" oder "action", passend zur Szene.
 - "figuren": Name -> genaue englische Beschreibung des Aussehens (Art, Alter, Farben, Kleidung).
 
 Antworte nur als JSON:
 {{"titel": "...", "beschreibung": "1-2 Sätze mit Frage an die Zuschauer", "hashtags": ["..."],
 "figuren": {{"Name": "english description"}}, "zusammenfassung": "2 Sätze inklusive Ende",
-"szenen": [{{"text": "gesprochen", "bild": "english"}}]}}"""
+"szenen": [{{"text": "gesprochen", "bild": "english", "stimmung": "spannend"}}]}}"""
     mangel = ""
     for versuch in range(3):
         d = ki.frage(cfg, basis + (f"\n\nDein letzter Entwurf hatte diesen Mangel, behebe ihn: {mangel}" if mangel else ""),
@@ -110,7 +119,14 @@ Antworte nur als JSON: {{"regelverstoss": true oder false, "gut": true oder fals
     raise ki.KIFehler(f"Drehbuch verstößt gegen die Regeln: {mangel}")
 
 
+def figurenprompt(cfg, d):
+    return f"{cfg['geschichten']['bildstil'].strip()}. Character reference, full body, standing side by side, plain light background: " + \
+           "; ".join(f"{n}: {b}" for n, b in d["figuren"].items()) + ". No text, no letters."
+
+
 def bildprompt(cfg, d, szene):
     dabei = [f"{n}: {b}" for n, b in d["figuren"].items() if n.lower() in szene["bild"].lower()]
     return f"{cfg['geschichten']['bildstil'].strip()}. {szene['bild']}. " + \
-           (f"Characters: {'; '.join(dabei)}. " if dabei else "") + "No text, no letters, no watermark."
+           (f"Characters: {'; '.join(dabei)}. " if dabei else "") + \
+           ("Same characters and design as in the reference image, but in the new scene. " if dabei else "") + \
+           "Vertical composition. No text, no letters, no watermark."

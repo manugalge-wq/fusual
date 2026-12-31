@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 
+from .bild3d import B, H, Szene
+
 STIMME = "vits-piper-de_DE-thorsten-medium"
 STIMME_URL = f"https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/{STIMME}.tar.bz2"
 MODELLE = Path(__file__).resolve().parent.parent / "modelle"
@@ -71,7 +73,7 @@ WrapStyle: 0
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV
-Style: U,DejaVu Sans,72,&H00FFFFFF,&H00000000,&H80000000,-1,1,6,2,2,110,110,560
+Style: U,DejaVu Sans,84,&H00FFFFFF,&H00000000,&H80000000,-1,1,8,3,2,90,90,520
 
 [Events]
 Format: Layer, Start, End, Style, Text
@@ -89,38 +91,24 @@ Format: Layer, Start, End, Style, Text
         gesamt, t = sum(len(x) + 1 for x in teile), start
         for x in teile:
             ende = t + dauer * (len(x) + 1) / gesamt
-            zeilen.append(f"Dialogue: 0,{_zeit(t)},{_zeit(ende)},U,{x}")
+            zeilen.append(f"Dialogue: 0,{_zeit(t)},{_zeit(ende)},U,"
+                          rf"{{\fscx70\fscy70\t(0,90,\fscx108\fscy108)\t(90,160,\fscx100\fscy100)}}{x}")
             t = ende
     return kopf + "\n".join(zeilen) + "\n"
 
 
-def _ffmpeg(*args, cwd):
-    r = subprocess.run(["ffmpeg", "-y", "-loglevel", "error", *map(str, args)], cwd=cwd, capture_output=True, text=True)
-    if r.returncode:
-        raise RuntimeError("ffmpeg: " + r.stderr[-600:])
-
-
-def baue(ordner, texte, bilder, ziel):
-    """Ein Bild und ein gesprochener Text pro Szene -> fertiges Hochkant-Video. Gibt die Länge zurück."""
-    toene, abschnitte, clips, bildzahl = [], [], [], 0
-    for i, (text, bild) in enumerate(zip(texte, bilder, strict=True)):
+def baue(ordner, szenen, ziel):
+    """szenen: [(text, bilddatei, stimmung)] -> fertiges Hochkant-Video. Gibt die Länge zurück."""
+    toene, abschnitte, laengen, zahl = [], [], [], 0
+    for text, _, _ in szenen:
         ton, sr = sprich(text)
-        sprechdauer = len(ton) / sr
-        bilder_n = round((sprechdauer + PAUSE) * FPS)
-        dauer = bilder_n / FPS
-        abschnitte.append((bildzahl / FPS, sprechdauer, text))
+        n = round((len(ton) / sr + PAUSE) * FPS)
+        abschnitte.append((zahl / FPS, len(ton) / sr, text))
         # Ton exakt auf Bildlänge bringen, damit nichts auseinanderläuft
-        anfang, ende = round(bildzahl * sr / FPS), round((bildzahl + bilder_n) * sr / FPS)
+        anfang, ende = round(zahl * sr / FPS), round((zahl + n) * sr / FPS)
         toene.append(np.pad(ton, (0, max(0, ende - anfang - len(ton))))[:ende - anfang])
-        bildzahl += bilder_n
-        # quadratisches Bild: langsame Kamerafahrt, abwechselnd nach rechts und links
-        p = f"t/{dauer:.3f}" if i % 2 == 0 else f"(1-t/{dauer:.3f})"
-        _ffmpeg("-loop", 1, "-framerate", FPS, "-i", Path(bild).resolve(), "-frames:v", bilder_n, "-vf",
-                "scale=2080:2080:force_original_aspect_ratio=increase:flags=lanczos,"
-                f"crop=1080:1920:x='(iw-ow)*(0.32+0.36*{p})':y='(ih-oh)*{p}',setsar=1,format=yuv420p",
-                "-c:v", "libx264", "-preset", "veryfast", "-crf", 17, f"clip{i}.mp4", cwd=ordner)
-        clips.append(f"file 'clip{i}.mp4'")
-    (ordner / "clips.txt").write_text("\n".join(clips))
+        laengen.append(n)
+        zahl += n
     (ordner / "text.ass").write_text(untertitel(abschnitte), encoding="utf-8")
     stimme = np.concatenate(toene)
     stimme = stimme / max(0.01, float(np.abs(stimme).max())) * 0.85
@@ -128,9 +116,26 @@ def baue(ordner, texte, bilder, ziel):
     with wave.open(str(ordner / "ton.wav"), "wb") as w:
         w.setnchannels(1), w.setsampwidth(2), w.setframerate(sr)
         w.writeframes((mix * 32767).astype("<i2").tobytes())
-    _ffmpeg("-f", "concat", "-i", "clips.txt", "-i", "ton.wav", "-vf", "ass=text.ass",
-            "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", 48000, "-ac", 2,
-            "-c:v", "libx264", "-preset", "medium", "-crf", 21, "-maxrate", "8M", "-bufsize", "16M",
-            "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart",
-            "-shortest", Path(ziel).resolve(), cwd=ordner)
-    return bildzahl / FPS
+
+    with open(ordner / "ffmpeg.log", "w+") as log:
+        ff = subprocess.Popen(
+            ["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{B}x{H}", "-r", str(FPS), "-i", "-",
+             "-i", "ton.wav", "-vf", "ass=text.ass", "-af", "loudnorm=I=-14:TP=-1.5:LRA=11", "-ar", "48000", "-ac", "2",
+             "-c:v", "libx264", "-preset", "veryfast", "-crf", "18", "-maxrate", "14M", "-bufsize", "28M", "-pix_fmt", "yuv420p",
+             "-c:a", "aac", "-b:a", "160k", "-movflags", "+faststart", "-shortest", str(Path(ziel).resolve())],
+            cwd=ordner, stdin=subprocess.PIPE, stderr=log)
+        try:
+            for i, ((_, bild, stimmung), n) in enumerate(zip(szenen, laengen, strict=True)):
+                szene = Szene(bild, stimmung, i)
+                for k in range(n):
+                    ff.stdin.write(szene.frame(k / FPS, n / FPS).tobytes())
+            ff.stdin.close()
+        except BrokenPipeError:
+            pass   # Grund steht im Protokoll
+        except BaseException:
+            ff.kill()
+            raise
+        if ff.wait():
+            log.seek(0)
+            raise RuntimeError("ffmpeg: " + log.read()[-600:])
+    return zahl / FPS

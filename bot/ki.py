@@ -94,19 +94,37 @@ def frage(cfg, prompt, pruefen=lambda d: d, warten=time.sleep):
     raise KIFehler("Keine Text-KI hat brauchbar geantwortet: " + "; ".join(fehler))
 
 
-def bild(cfg, prompt, ziel, warten=time.sleep):
+def _bild_flux2(modell, prompt, referenz):
+    """FLUX.2 nimmt Formulardaten, Hochformat und ein Referenzbild für gleichbleibende Figuren."""
+    felder = {"prompt": (None, prompt), "width": (None, "768"), "height": (None, "1344")}
+    if referenz:
+        felder["input_image_0"] = ("figuren.jpg", referenz, "image/jpeg")
+    r = requests.post(
+        f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CLOUDFLARE_ACCOUNT_ID']}/ai/run/{modell}",
+        headers={"Authorization": f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}"}, files=felder, timeout=180)
+    r.raise_for_status()
+    return r.json()["result"]
+
+
+def bild(cfg, prompt, ziel, referenz=None, warten=time.sleep):
+    """referenz: JPEG-Bytes mit den Figuren oder None."""
     if not _hat_cloudflare():
         raise KIFehler("CLOUDFLARE_ACCOUNT_ID oder CLOUDFLARE_API_TOKEN fehlt.")
-    for versuch in range(3):
-        try:
-            res = _cloudflare(cfg["ki"]["cloudflare_bildmodell"],
-                              {"prompt": prompt[:2000], "steps": 4})   # weitere Felder lehnt das Modell ab
-            ziel.write_bytes(base64.b64decode(res["image"]))
-            return
-        except requests.HTTPError as e:
-            grund = _grund(e.response)
-        except (requests.RequestException, KeyError, TypeError, ValueError) as e:
-            grund = type(e).__name__
-        if versuch < 2:
-            warten(10)
-    raise KIFehler(f"Bild konnte nicht erstellt werden ({grund}).")
+    fehler = []
+    for modell in cfg["ki"]["cloudflare_bildmodelle"]:
+        for versuch in range(3):
+            try:
+                if "flux-2" in modell:
+                    res = _bild_flux2(modell, prompt[:2000], referenz)
+                else:
+                    res = _cloudflare(modell, {"prompt": prompt[:2000], "steps": 4})   # weitere Felder lehnt es ab
+                ziel.write_bytes(base64.b64decode(res["image"]))
+                return
+            except requests.HTTPError as e:
+                fehler.append(f"{modell}: {_grund(e.response)}")
+            except (requests.RequestException, KeyError, TypeError, ValueError) as e:
+                fehler.append(f"{modell}: {type(e).__name__}")
+            if versuch < 2:
+                warten(8)
+        print(f"  Bildmodell übersprungen ({fehler[-1]})")
+    raise KIFehler("Bild konnte nicht erstellt werden: " + "; ".join(dict.fromkeys(fehler)))

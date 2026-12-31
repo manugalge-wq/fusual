@@ -3,11 +3,12 @@ import subprocess
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import cv2
 import pytest
 import yaml
 
 from bot import __main__ as haupt
-from bot import buffer, film, ki, story, strategie
+from bot import bild3d, buffer, film, ki, story, strategie
 
 CFG = yaml.safe_load((Path(__file__).parent.parent / "config.yaml").read_text("utf-8"))
 JETZT = datetime(2027, 1, 10, 2, 0, tzinfo=timezone.utc)
@@ -55,7 +56,7 @@ def test_json_aus():
 DREHBUCH = {"titel": "Der Hund am Bahnhof", "beschreibung": "Was hättest du getan?", "hashtags": ["geschichte", "#hund"],
             "figuren": {"Bruno": "small brown dog"}, "zusammenfassung": "Bruno findet heim.",
             "szenen": [{"text": "Jeden Abend wartete Bruno allein am Bahnhof, und niemand wusste, warum er dort saß.",
-                        "bild": "Bruno waits"}] * 5}
+                        "bild": "Bruno waits", "stimmung": "action"}] * 7}
 
 
 def test_ganzer_tageslauf(monkeypatch, tmp_path):
@@ -65,13 +66,16 @@ def test_ganzer_tageslauf(monkeypatch, tmp_path):
             return pruefen({"ideen": [{"titel": f"I{n}", "idee": "x", "chance": 90 - 8 * n} for n in range(12)]})
         return pruefen({"regelverstoss": False, "gut": True} if "Prüfe" in prompt else json.loads(json.dumps(DREHBUCH)))
 
-    def bild(cfg, prompt, ziel, **_):
+    def bild(cfg, prompt, ziel, referenz=None, **_):
         assert "small brown dog" in prompt
         subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=1024x1024", "-frames:v", "1", ziel], check=True)
     monkeypatch.setattr(ki, "frage", frage)
     monkeypatch.setattr(ki, "bild", bild)
     monkeypatch.setattr(haupt, "STAND", tmp_path / "state" / "s.json")
     monkeypatch.setattr(haupt, "AUSGABE", tmp_path / "aus")
+    # Tempo: weniger Bilder pro Sekunde und einfache statt KI-Vergrößerung
+    monkeypatch.setattr(film, "FPS", 6)
+    monkeypatch.setattr(bild3d, "vierfach", lambda b: cv2.resize(b, None, fx=2, fy=2))
     laengen = []
 
     def hochladen(datei):
@@ -79,7 +83,7 @@ def test_ganzer_tageslauf(monkeypatch, tmp_path):
                            capture_output=True, text=True, check=True)
         v, a = json.loads(r.stdout)["streams"]
         assert (v["codec_name"], v["width"], v["height"], a["codec_name"]) == ("h264", 1080, 1920, "aac")
-        assert abs(float(v["duration"]) - float(a["duration"])) < 0.15
+        assert abs(float(v["duration"]) - float(a["duration"])) < 0.3
         laengen.append(float(v["duration"]))
         return "https://example.com/v.mp4"
     monkeypatch.setattr(haupt.ablage, "hochladen", hochladen)
@@ -135,7 +139,8 @@ def test_bildanfrage_nur_erlaubte_felder(monkeypatch, tmp_path):
     monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a")
     monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "b")
     monkeypatch.setattr(ki, "_cloudflare", lambda m, d: gesendet.append(d) or {"image": "aGk="})
-    ki.bild(CFG, "cat", tmp_path / "b.jpg")
+    cfg = {"ki": {"cloudflare_bildmodelle": ["@cf/black-forest-labs/flux-1-schnell"]}}
+    ki.bild(cfg, "cat", tmp_path / "b.jpg")
     assert set(gesendet[0]) == {"prompt", "steps"} and (tmp_path / "b.jpg").read_bytes() == b"hi"
 
 
@@ -168,3 +173,16 @@ def test_stilkritik_blockiert_nicht_regelverstoss_schon(monkeypatch, verstoss, k
     else:
         with pytest.raises(ki.KIFehler):
             story.drehbuch(CFG, mach(1, folgen=0))
+
+
+def test_flux2_formular_mit_referenz(monkeypatch, tmp_path):
+    monkeypatch.setenv("CLOUDFLARE_ACCOUNT_ID", "a")
+    monkeypatch.setenv("CLOUDFLARE_API_TOKEN", "b")
+    gesendet = []
+
+    class R:
+        def raise_for_status(self): pass
+        def json(self): return {"result": {"image": "aGk="}}
+    monkeypatch.setattr(ki.requests, "post", lambda *a, **k: gesendet.append(k["files"]) or R())
+    ki.bild(CFG, "cat", tmp_path / "b.jpg", b"jpg")
+    assert set(gesendet[0]) == {"prompt", "width", "height", "input_image_0"}

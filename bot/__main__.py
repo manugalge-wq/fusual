@@ -11,6 +11,7 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
+import cv2
 import yaml
 
 from . import ablage, buffer, film, ki, story, strategie
@@ -59,21 +60,42 @@ def termine(cfg, jetzt, anzahl):
     return plan[:anzahl]
 
 
+def figurenbild(cfg, s, d, tmp):
+    """Referenzbild der Figuren; bleibt für alle Folgen einer Geschichte gleich. Ohne Figuren oder bei Fehler: None."""
+    pfad = STAND.parent / "figuren" / f"{s['id']}.jpg"
+    if pfad.exists():
+        return pfad.read_bytes()
+    if not d["figuren"]:
+        return None
+    try:
+        ki.bild(cfg, story.figurenprompt(cfg, d), tmp / "figuren.jpg")
+    except ki.KIFehler as e:
+        print(f"  Ohne Figuren-Referenz weiter ({e})")
+        return None
+    bild = cv2.imread(str(tmp / "figuren.jpg"))
+    faktor = 511 / max(bild.shape[:2])
+    klein = cv2.resize(bild, None, fx=faktor, fy=faktor, interpolation=cv2.INTER_AREA)
+    return cv2.imencode(".jpg", klein, [cv2.IMWRITE_JPEG_QUALITY, 92])[1].tobytes()
+
+
 def drehen(cfg, s):
-    """Drehbuch, Bilder, Stimme, Schnitt. Gibt (drehbuch, datei) zurück."""
+    """Drehbuch, Bilder, Stimme, Schnitt. Gibt (drehbuch, datei, figurenbild) zurück."""
     d = story.drehbuch(cfg, s)
     folge = len(s["folgen"]) + 1
     AUSGABE.mkdir(exist_ok=True)
     datei = AUSGABE / f"{s['id']}-{folge}.mp4"
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
-        bilder = []
+        referenz = figurenbild(cfg, s, d, tmp)
+        szenen = []
         for i, szene in enumerate(d["szenen"]):
-            bilder.append(tmp / f"bild{i}.jpg")
-            ki.bild(cfg, story.bildprompt(cfg, d, szene), bilder[-1])
-        laenge = film.baue(tmp, [x["text"] for x in d["szenen"]], bilder, datei)
+            bild = tmp / f"bild{i}.jpg"
+            mit = any(n.lower() in szene["bild"].lower() for n in d["figuren"])
+            ki.bild(cfg, story.bildprompt(cfg, d, szene), bild, referenz if mit else None)
+            szenen.append((szene["text"], bild, szene["stimmung"]))
+        laenge = film.baue(tmp, szenen, datei)
     print(f"  Video fertig: {datei.name}, {laenge:.0f} s")
-    return d, datei
+    return d, datei, referenz
 
 
 def tageslauf(probe=False, erzwingen=False):
@@ -89,6 +111,9 @@ def tageslauf(probe=False, erzwingen=False):
         try:
             for m in strategie.bewerte(stories, buffer.aufrufe(org, list(kan.values())), cfg, jetzt):
                 print(m)
+            for weg in stories:   # Referenzbilder beendeter Geschichten werden nicht mehr gebraucht
+                if weg["status"] == "papierkorb":
+                    (STAND.parent / "figuren" / f"{weg['id']}.jpg").unlink(missing_ok=True)
             bekannt = {p: s["titel"] for s in stories for f in s["folgen"] for p in f["posts"].values()}
             gemeldet = stand.setdefault("gemeldete_fehler", [])
             for pid, grund in buffer.fehlgeschlagen(org, list(kan.values())).items():
@@ -126,10 +151,12 @@ def tageslauf(probe=False, erzwingen=False):
         folge = len(s["folgen"]) + 1
         print(f"{'Serie, Folge ' + str(folge) if folge > 1 else 'Neu'}: {s['titel']} (KI-Prognose {s['chance']:.0f}/100)")
         try:
-            d, datei = drehen(cfg, s)
+            d, datei, referenz = drehen(cfg, s)
             if probe:
                 (datei.with_suffix(".json")).write_text(json.dumps(d, ensure_ascii=False, indent=1), "utf-8")
                 fertig += 1
+                if os.environ.get("GITHUB_REPOSITORY"):
+                    print("  Direkter Link: " + ablage.hochladen(datei))
                 continue
             url = ablage.hochladen(datei)
             asset = buffer.asset(url, org)
@@ -150,6 +177,9 @@ def tageslauf(probe=False, erzwingen=False):
             if folge == 1:
                 s["figuren"] = d["figuren"]
                 stories.append(s)
+                if referenz:
+                    (STAND.parent / "figuren").mkdir(parents=True, exist_ok=True)
+                    (STAND.parent / "figuren" / f"{s['id']}.jpg").write_bytes(referenz)
             s["folgen"].append(eintrag)
             stand["letzter_tag"] = tag
             fertig += 1
