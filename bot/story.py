@@ -48,13 +48,16 @@ def _pruefe_drehbuch(cfg, d):
         raise ValueError(f"{len(szenen)} Szenen statt {cfg['geschichten']['szenen']}")
     woerter = 0
     for s in szenen:
+        # Zwei getrennte Sätze: kleine Modelle schreiben sonst viel zu kurze Szenen
+        if "satz1" in s:
+            s["text"] = " ".join(x if x[-1:] in ".!?…" else x + "." for x in (str(s.pop("satz1")).strip(), str(s.pop("satz2")).strip()) if x)
         if not s["text"].strip() or not s["bild"].strip():
             raise ValueError("leere Szene")
         woerter += len(s["text"].split())
         if s.get("stimmung") not in ("ruhig", "spannend", "action"):
             s["stimmung"] = "spannend"
     ziel = cfg["geschichten"]["woerter"]
-    if not ziel * 0.75 <= woerter <= ziel * 1.6:
+    if not ziel * 0.65 <= woerter <= ziel * 1.6:
         raise ValueError(f"alle Szenentexte zusammen haben {woerter} Wörter, es sollen etwa {ziel} sein")
     d["titel"], d["beschreibung"] = d["titel"].strip()[:80], d["beschreibung"].strip()[:600]
     d["figuren"] = {str(k): str(v) for k, v in d["figuren"].items()}
@@ -79,7 +82,8 @@ def drehbuch(cfg, story):
 {REGELN}
 
 - Genau {g['szenen']} Szenen, zusammen etwa {g['woerter']} gesprochene Wörter.
-  Das sind rund {g['woerter'] // g['szenen']} Wörter pro Szene, also meist zwei kurze, einfache Sätze.
+  Jede Szene hat zwei vollständige Sätze ("satz1" und "satz2") mit je 7 bis 11 Wörtern.
+  Beispiel: "satz1": "Jede Nacht schleicht Mio heimlich in die kalte Backstube.", "satz2": "Denn ohne sein Brot muss die kleine Schwester hungern."
 - Szene 1 beginnt mitten im Problem und macht sofort neugierig. Keine Begrüßung.
 - Szene 1 oder 2 sagt klar, was die Hauptfigur will und warum es ihr so wichtig ist.
 - Zahlen ausschreiben, keine Emojis im gesprochenen Text.
@@ -91,7 +95,7 @@ def drehbuch(cfg, story):
 Antworte nur als JSON:
 {{"titel": "...", "beschreibung": "1-2 Sätze mit Frage an die Zuschauer", "hashtags": ["..."],
 "figuren": {{"Name": "english description"}}, "zusammenfassung": "2 Sätze inklusive Ende",
-"szenen": [{{"text": "gesprochen", "bild": "english", "stimmung": "spannend"}}]}}"""
+"szenen": [{{"satz1": "gesprochen", "satz2": "gesprochen", "bild": "english", "stimmung": "spannend"}}]}}"""
     mangel = ""
     for versuch in range(3):
         d = ki.frage(cfg, basis + (f"\n\nDein letzter Entwurf hatte diesen Mangel, behebe ihn: {mangel}" if mangel else ""),

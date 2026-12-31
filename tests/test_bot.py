@@ -186,3 +186,12 @@ def test_flux2_formular_mit_referenz(monkeypatch, tmp_path):
     monkeypatch.setattr(ki.requests, "post", lambda *a, **k: gesendet.append(k["files"]) or R())
     ki.bild(CFG, "cat", tmp_path / "b.jpg", b"jpg")
     assert set(gesendet[0]) == {"prompt", "width", "height", "input_image_0"}
+
+
+def test_zwei_saetze_werden_ein_szenentext():
+    d = json.loads(json.dumps(DREHBUCH))
+    d["szenen"] = [{"satz1": "Jede Nacht schleicht Mio heimlich in die kalte Backstube",
+                    "satz2": "Denn ohne sein Brot muss die Schwester hungern.", "bild": "x"} for _ in range(8)]
+    erste = story._pruefe_drehbuch(CFG, d)["szenen"][0]
+    assert erste["text"] == "Jede Nacht schleicht Mio heimlich in die kalte Backstube. Denn ohne sein Brot muss die Schwester hungern."
+    assert erste["stimmung"] == "spannend"
