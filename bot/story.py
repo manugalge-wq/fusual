@@ -91,6 +91,7 @@ def drehbuch(cfg, story):
   Immer mitten in einer Bewegung, mit klarem Vordergrund und tiefem Hintergrund. Blickwinkel von Szene zu Szene wechseln.
 - "stimmung": "ruhig", "spannend" oder "action", passend zur Szene.
 - "figuren": Name -> genaue englische Beschreibung des Aussehens (Art, Alter, Farben, Kleidung).
+  Jede menschenähnliche Figur, auch Tiere auf zwei Beinen, trägt Oberteil und Hose oder ein Kleid.
 
 Antworte nur als JSON:
 {{"titel": "...", "beschreibung": "1-2 Sätze mit Frage an die Zuschauer", "hashtags": ["..."],
@@ -125,7 +126,7 @@ Antworte nur als JSON: {{"regelverstoss": true oder false, "gut": true oder fals
 
 def figurenprompt(cfg, d):
     return f"{cfg['geschichten']['bildstil'].strip()}. Character reference, full body, standing side by side, plain light background: " + \
-           "; ".join(f"{n}: {b}" for n, b in d["figuren"].items()) + ". No text, no letters."
+           "; ".join(f"{n}: {b}" for n, b in d["figuren"].items()) + ". All humanoid characters fully clothed. No text, no letters."
 
 
 def bildprompt(cfg, d, szene):
@@ -133,4 +134,4 @@ def bildprompt(cfg, d, szene):
     return f"{cfg['geschichten']['bildstil'].strip()}. {szene['bild']}. " + \
            (f"Characters: {'; '.join(dabei)}. " if dabei else "") + \
            ("Same characters and design as in the reference image, but in the new scene. " if dabei else "") + \
-           "Each character appears exactly once, faces fully visible in the upper half. Vertical composition. No text, no letters, no watermark."
+           "All humanoid characters fully clothed. Each character appears exactly once, faces fully visible in the upper half. Vertical composition. No text, no letters, no watermark."
