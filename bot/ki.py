@@ -1,0 +1,95 @@
+"""Text- und Bild-KI (nur Gratis-Kontingente)."""
+import base64
+import json
+import os
+import re
+import time
+
+import requests
+
+
+class KIFehler(RuntimeError):
+    pass
+
+
+def _json_aus(text):
+    text = re.sub(r"^```(?:json)?|```$", "", text.strip(), flags=re.M).strip()
+    start = min((i for i in (text.find("{"), text.find("[")) if i >= 0), default=-1)
+    if start < 0:
+        raise ValueError("keine JSON-Antwort")
+    return json.JSONDecoder().raw_decode(text[start:])[0]
+
+
+def _gemini(modell, prompt):
+    r = requests.post(
+        f"https://generativelanguage.googleapis.com/v1beta/models/{modell}:generateContent",
+        headers={"x-goog-api-key": os.environ["GEMINI_API_KEY"]},
+        json={"contents": [{"role": "user", "parts": [{"text": prompt}]}],
+              "generationConfig": {"responseMimeType": "application/json", "temperature": 1.0}},
+        timeout=180)
+    r.raise_for_status()
+    teile = r.json()["candidates"][0]["content"]["parts"]
+    return "".join(t.get("text", "") for t in teile if not t.get("thought"))
+
+
+def _cloudflare(modell, daten):
+    r = requests.post(
+        f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CLOUDFLARE_ACCOUNT_ID']}/ai/run/{modell}",
+        headers={"Authorization": f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}"},
+        json=daten, timeout=180)
+    r.raise_for_status()
+    return r.json()["result"]
+
+
+def _cf_text(modell, prompt):
+    antwort = _cloudflare(modell, {"messages": [{"role": "user", "content": prompt}], "max_tokens": 4000})["response"]
+    return antwort if isinstance(antwort, str) else json.dumps(antwort)
+
+
+def _hat_cloudflare():
+    return os.environ.get("CLOUDFLARE_ACCOUNT_ID") and os.environ.get("CLOUDFLARE_API_TOKEN")
+
+
+def frage(cfg, prompt, pruefen=lambda d: d, warten=time.sleep):
+    """Fragt die Modelle der Reihe nach, bis eine gültige JSON-Antwort kommt.
+    `pruefen` wirft ValueError/KeyError/TypeError, wenn der Inhalt nicht passt."""
+    wege = []
+    if os.environ.get("GEMINI_API_KEY"):
+        wege += [(_gemini, m) for m in cfg["ki"]["gemini_modelle"]]
+    if _hat_cloudflare():
+        wege += [(_cf_text, m) for m in cfg["ki"]["cloudflare_textmodelle"]]
+    if not wege:
+        raise KIFehler("Kein KI-Zugang: GEMINI_API_KEY oder die Cloudflare-Schlüssel fehlen.")
+    fehler = []
+    for funktion, modell in wege:
+        for versuch in range(2):
+            try:
+                return pruefen(_json_aus(funktion(modell, prompt)))
+            except requests.HTTPError as e:
+                code = e.response.status_code
+                fehler.append(f"{modell}: HTTP {code}")
+                if code not in (429, 500, 502, 503, 504):
+                    break
+                if versuch == 0:
+                    warten(30)
+            except (requests.RequestException, ValueError, KeyError, TypeError, IndexError, AttributeError) as e:
+                fehler.append(f"{modell}: {type(e).__name__}")
+    raise KIFehler("Keine Text-KI hat brauchbar geantwortet: " + "; ".join(fehler))
+
+
+def bild(cfg, prompt, seed, ziel, warten=time.sleep):
+    if not _hat_cloudflare():
+        raise KIFehler("CLOUDFLARE_ACCOUNT_ID oder CLOUDFLARE_API_TOKEN fehlt.")
+    for versuch in range(3):
+        try:
+            res = _cloudflare(cfg["ki"]["cloudflare_bildmodell"],
+                              {"prompt": prompt[:2000], "steps": 4, "seed": seed + versuch})
+            ziel.write_bytes(base64.b64decode(res["image"]))
+            return
+        except requests.HTTPError as e:
+            grund = f"HTTP {e.response.status_code}"
+        except (requests.RequestException, KeyError, TypeError, ValueError) as e:
+            grund = type(e).__name__
+        if versuch < 2:
+            warten(10)
+    raise KIFehler(f"Bild konnte nicht erstellt werden ({grund}).")

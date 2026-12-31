@@ -1,0 +1,5 @@
+requests
+PyYAML
+numpy
+sherpa-onnx==1.13.8
+pytest

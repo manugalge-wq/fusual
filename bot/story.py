@@ -1,0 +1,109 @@
+"""Ideen, Vorauswahl und Drehbücher."""
+from . import ki
+
+REGELN = """Feste Regeln:
+- Die Geschichte endet IMMER gut und in sich abgeschlossen.
+- Nur frei erfundene Figuren. Keine echten Personen, Marken oder bekannten Film- und Comicfiguren.
+- Jugendfrei: kein Blut, keine Verletzungen im Detail (sportliche Wettkämpfe sind erlaubt), nichts Sexuelles, kein Hass, keine Gesundheits- oder Finanztipps.
+- Nicht als wahre Begebenheit ausgeben."""
+
+
+def ideen(cfg, anzahl, bisher, gut, schlecht):
+    g = cfg["geschichten"]
+    n = cfg["auswahl"]["ideen_pro_tag"]
+    prompt = f"""Du entwickelst Kurzvideo-Geschichten für Reels, TikTok und Shorts. Sprache: {g['sprache']}.
+Art der Geschichten: {g['art']}
+{REGELN}
+
+Das lief auf diesem Kanal gut: {gut or 'noch keine Daten'}
+Das lief schlecht: {schlecht or 'noch keine Daten'}
+Schon benutzt, nicht wiederholen: {bisher or 'nichts'}
+
+Denke dir {n} deutlich verschiedene Ideen aus. Beurteile danach jede streng wie ein Redakteur:
+Wie wahrscheinlich bleibt man nach den ersten 2 Sekunden dran, schaut bis zum Ende und teilt das Video?
+Nutze die ganze Skala von 0 bis 100.
+
+Antworte nur als JSON:
+{{"ideen": [{{"titel": "...", "idee": "2-3 Sätze mit Konflikt, Wendung und gutem Ende", "einstieg": "erster Satz", "chance": 0, "grund": "kurz"}}]}}"""
+
+    def pruefen(d):
+        liste = [i for i in d["ideen"] if i["titel"] and i["idee"]]
+        for i in liste:
+            i["chance"] = float(i["chance"])
+        if len(liste) < anzahl:
+            raise ValueError("zu wenige Ideen")
+        return sorted(liste, key=lambda i: -i["chance"])
+
+    return ki.frage(cfg, prompt, pruefen)
+
+
+def _pruefe_drehbuch(cfg, d):
+    szenen = d["szenen"]
+    if not 5 <= len(szenen) <= 12:
+        raise ValueError("falsche Szenenzahl")
+    woerter = 0
+    for s in szenen:
+        if not s["text"].strip() or not s["bild"].strip():
+            raise ValueError("leere Szene")
+        woerter += len(s["text"].split())
+    ziel = cfg["geschichten"]["woerter"]
+    if not ziel * 0.5 <= woerter <= ziel * 1.6:
+        raise ValueError(f"falsche Länge: {woerter} Wörter")
+    d["titel"], d["beschreibung"] = d["titel"].strip()[:80], d["beschreibung"].strip()[:600]
+    d["figuren"] = {str(k): str(v) for k, v in d["figuren"].items()}
+    d["hashtags"] = ["#" + str(h).strip().lstrip("#").replace(" ", "") for h in d["hashtags"]][:5]
+    if not d["titel"] or not d["zusammenfassung"]:
+        raise ValueError("Titel oder Zusammenfassung fehlt")
+    return d
+
+
+def drehbuch(cfg, story):
+    """Schreibt die nächste Folge. Eine zweite KI-Runde prüft Regeln und Ende."""
+    g = cfg["geschichten"]
+    folge = len(story["folgen"]) + 1
+    auftrag = f"Titel: {story['titel']}\nIdee: {story['idee']}"
+    if folge > 1:
+        bisher = "\n".join(f"Folge {i}: {f['zusammenfassung']}" for i, f in enumerate(story["folgen"], 1))
+        auftrag += (f"\nDas ist Folge {folge} einer erfolgreichen Serie. Bisher:\n{bisher}\n"
+                    f"Feste Figuren, unverändert übernehmen: {story['figuren']}\n"
+                    "Neues Abenteuer mit denselben Figuren, auch für neue Zuschauer verständlich.")
+    basis = f"""Schreibe das Drehbuch für ein Kurzvideo. Sprache: {g['sprache']}.
+{auftrag}
+{REGELN}
+
+- Genau {g['szenen']} Szenen, zusammen etwa {g['woerter']} gesprochene Wörter, kurze einfache Sätze.
+- Szene 1 beginnt mitten im Problem und macht sofort neugierig. Keine Begrüßung.
+- Zahlen ausschreiben, keine Emojis im gesprochenen Text.
+- "bild": englische Bildbeschreibung, was genau zu sehen ist. Figuren beim Namen nennen. Keine Schrift im Bild.
+- "figuren": Name -> genaue englische Beschreibung des Aussehens (Art, Alter, Farben, Kleidung).
+
+Antworte nur als JSON:
+{{"titel": "...", "beschreibung": "1-2 Sätze mit Frage an die Zuschauer", "hashtags": ["..."],
+"figuren": {{"Name": "english description"}}, "zusammenfassung": "2 Sätze inklusive Ende",
+"szenen": [{{"text": "gesprochen", "bild": "english"}}]}}"""
+    mangel = ""
+    for _ in range(3):
+        d = ki.frage(cfg, basis + (f"\n\nDer letzte Entwurf wurde abgelehnt: {mangel}" if mangel else ""),
+                     lambda x: _pruefe_drehbuch(cfg, x))
+        text = "\n".join(s["text"] + " [Bild: " + s["bild"] + "]" for s in d["szenen"])
+        urteil = ki.frage(cfg, f"""Prüfe dieses Drehbuch streng gegen die Regeln.
+{REGELN}
+- Handlung logisch und verständlich, fehlerfreies {g['sprache']}.
+
+Titel: {d['titel']}
+{text}
+
+Antworte nur als JSON: {{"ok": true oder false, "mangel": "was falsch ist, sonst leer"}}""",
+                          lambda x: {"ok": x["ok"] is True, "mangel": str(x.get("mangel", ""))})
+        if urteil["ok"]:
+            if folge > 1:   # Figuren bleiben über alle Folgen gleich
+                d["figuren"] = {**d["figuren"], **story["figuren"]}
+            return d
+        mangel = urteil["mangel"]
+    raise ki.KIFehler(f"Drehbuch dreimal abgelehnt: {mangel}")
+
+
+def bildprompt(cfg, d, szene):
+    dabei = [f"{n}: {b}" for n, b in d["figuren"].items() if n.lower() in szene["bild"].lower()]
+    return f"{cfg['geschichten']['bildstil'].strip()}. {szene['bild']}. " + \
+           (f"Characters: {'; '.join(dabei)}. " if dabei else "") + "No text, no letters, no watermark."

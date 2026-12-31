@@ -1,0 +1,117 @@
+import json
+import subprocess
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+import pytest
+import yaml
+
+from bot import __main__ as haupt
+from bot import buffer, film, ki, story, strategie
+
+CFG = yaml.safe_load((Path(__file__).parent.parent / "config.yaml").read_text("utf-8"))
+JETZT = datetime(2027, 1, 10, 2, 0, tzinfo=timezone.utc)
+
+
+def mach(n, status="test", tage=3, folgen=1):
+    return {"id": str(n), "titel": f"S{n}", "idee": "x", "chance": 80, "seed": 1, "status": status, "figuren": {},
+            "folgen": [{"titel": "t", "zusammenfassung": "z", "geplant": (JETZT - timedelta(days=tage)).isoformat(),
+                        "posts": {"tiktok": f"{n}-{k}"}, "aufrufe": {}, "punkte": None} for k in range(folgen)]}
+
+
+def test_virale_weiter_rest_papierkorb():
+    s = [mach(n) for n in range(7)]
+    strategie.bewerte(s, {f"{n}-0": 200 for n in range(6)} | {"6-0": 5000}, CFG, JETZT)
+    assert [x["status"] for x in s] == ["papierkorb"] * 6 + ["serie"]
+    assert strategie.serien_heute(s, CFG) == [s[6]]
+
+
+@pytest.mark.parametrize("anzahl,tage,wert", [(3, 3, 100), (8, 1, 100), (8, 3, None), (8, 3, 0)])
+def test_ohne_genug_daten_keine_entscheidung(anzahl, tage, wert):
+    s = [mach(n, tage=tage) for n in range(anzahl)]
+    strategie.bewerte(s, {f"{n}-0": wert for n in range(anzahl)}, CFG, JETZT)
+    assert {x["status"] for x in s} == {"test"}
+
+
+def test_serie_endet_nach_zwei_schwachen_folgen():
+    s = [mach(n) for n in range(6)] + [mach(9, "serie", folgen=2)]
+    strategie.bewerte(s, {f"{n}-0": 1000 for n in range(6)} | {"9-0": 10, "9-1": 10}, CFG, JETZT)
+    assert s[-1]["status"] == "papierkorb"
+
+
+def test_termine():
+    z = haupt.termine(CFG, JETZT, 5)
+    assert z[0] == datetime(2027, 1, 10, 6, 30, tzinfo=timezone.utc)
+    spaet = JETZT.replace(hour=21)
+    z = haupt.termine(CFG, spaet, 3)
+    assert len(set(z)) == 3 and min(z) > spaet
+
+
+def test_json_aus():
+    assert ki._json_aus('```json\n{"a": 1}\n```') == {"a": 1}
+    assert ki._json_aus('Hier: {"a": [1]} fertig') == {"a": [1]}
+
+
+DREHBUCH = {"titel": "Der Hund am Bahnhof", "beschreibung": "Was hättest du getan?", "hashtags": ["geschichte", "#hund"],
+            "figuren": {"Bruno": "small brown dog"}, "zusammenfassung": "Bruno findet heim.",
+            "szenen": [{"text": "Jeden Abend wartete Bruno allein am Bahnhof, und niemand wusste, warum er dort saß.",
+                        "bild": "Bruno waits"}] * 5}
+
+
+def test_ganzer_tageslauf(monkeypatch, tmp_path):
+    """Alles echt außer den Internetdiensten: Stimme, Schnitt, Ablauf, Speichern."""
+    def frage(cfg, prompt, pruefen=lambda d: d, **_):
+        if '"ideen"' in prompt:
+            return pruefen({"ideen": [{"titel": f"I{n}", "idee": "x", "chance": 90 - 8 * n} for n in range(12)]})
+        return pruefen({"ok": True} if "Prüfe" in prompt else json.loads(json.dumps(DREHBUCH)))
+
+    def bild(cfg, prompt, seed, ziel, **_):
+        assert "small brown dog" in prompt
+        subprocess.run(["ffmpeg", "-loglevel", "error", "-f", "lavfi", "-i", "testsrc=s=1024x1024", "-frames:v", "1", ziel], check=True)
+    monkeypatch.setattr(ki, "frage", frage)
+    monkeypatch.setattr(ki, "bild", bild)
+    monkeypatch.setattr(haupt, "STAND", tmp_path / "state" / "s.json")
+    monkeypatch.setattr(haupt, "AUSGABE", tmp_path / "aus")
+    laengen = []
+
+    def hochladen(datei):
+        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_name,width,height,duration", "-of", "json", datei],
+                           capture_output=True, text=True, check=True)
+        v, a = json.loads(r.stdout)["streams"]
+        assert (v["codec_name"], v["width"], v["height"], a["codec_name"]) == ("h264", 1080, 1920, "aac")
+        assert abs(float(v["duration"]) - float(a["duration"])) < 0.15
+        laengen.append(float(v["duration"]))
+        return "https://example.com/v.mp4"
+    monkeypatch.setattr(haupt.ablage, "hochladen", hochladen)
+    monkeypatch.setattr(haupt.ablage, "aufraeumen", lambda *_: None)
+    monkeypatch.setattr(buffer, "asset", lambda url, org: {"video": {"url": url}})
+    monkeypatch.setattr(buffer, "kanaele", lambda p: ("org", {x: x for x in p}))
+    monkeypatch.setattr(buffer, "aufrufe", lambda *_: {})
+    monkeypatch.setattr(buffer, "fehlgeschlagen", lambda *_: {})
+    posts = []
+
+    def plane(p, kanal, asset, titel, text, wann):
+        if p == "youtube":
+            raise buffer.BufferFehler("Testfehler")
+        posts.append((p, wann))
+        return f"id{len(posts)}"
+    monkeypatch.setattr(buffer, "plane", plane)
+    probleme = haupt.tageslauf()
+    assert len(probleme) == 3 and all("youtube" in p for p in probleme)
+    assert len(posts) == 6 and all(15 < x < 70 for x in laengen)
+    assert len(haupt.laden()["stories"]) == 3
+    assert haupt.tageslauf() == [] and len(posts) == 6   # zweiter Lauf postet nichts doppelt
+
+
+def test_buffer_anfrage(monkeypatch):
+    monkeypatch.setenv("BUFFER_API_KEY", "x")
+    gesendet = []
+
+    class R:
+        status_code, ok = 200, True
+        def json(self): return {"data": {"createPost": {"__typename": "InvalidInputError", "message": "nein"}}}
+    monkeypatch.setattr(buffer.requests, "post", lambda *a, **k: gesendet.append(k["json"]) or R())
+    with pytest.raises(buffer.BufferFehler, match="nein"):
+        buffer.plane("tiktok", "k", {"video": {"url": "u"}}, "t", "x", JETZT)
+    assert len(gesendet) == 1
+    assert gesendet[0]["variables"]["i"]["metadata"] == {"tiktok": {"isAiGenerated": True}}

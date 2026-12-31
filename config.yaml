@@ -1,0 +1,34 @@
+# Alles, was du am Bot einstellen kannst.
+
+videos_pro_tag: {min: 3, max: 5}
+uhrzeiten: ["07:30", "12:15", "16:30", "19:00", "21:00"]   # deutsche Zeit
+zeitzone: Europe/Berlin
+plattformen: [instagram, tiktok, youtube]
+
+geschichten:
+  sprache: Deutsch
+  art: >
+    Dramatische Anime-Kurzgeschichten über Außenseiter, meist Tiere mit menschlichen
+    Zügen, die für ihre Familie oder Freunde alles geben. Hoher Einsatz, ein Rückschlag,
+    eine überraschende Wendung und immer ein gutes Ende. Jede Geschichte spielt in einer
+    anderen Welt: Kampfsport, Rennen, Küche, Musik, Rettung, Schule, Fantasie.
+    Das Ende ist abgeschlossen, die Figuren taugen aber für weitere Folgen.
+  bildstil: >
+    cinematic anime film still, detailed cel shading, dramatic rim lighting,
+    dynamic low camera angle, intense emotion, rich colors, main subject centered
+  szenen: 8
+  woerter: 120        # ungefähr 50 Sekunden
+
+auswahl:
+  ideen_pro_tag: 12           # so viele Ideen denkt sich die KI aus, nur die besten werden gedreht
+  serien_gleichzeitig: 3      # so viele erfolgreiche Geschichten laufen höchstens parallel
+  bewertung_nach_stunden: 48
+  vergleichsvideos: 5         # erst ab so vielen Vergleichswerten wird aussortiert
+  viral_ab: 1.3               # 1.3 = 30 % mehr Aufrufe als dein mittleres Video
+  viral_min_aufrufe: 300
+  serie_stoppt_unter: 0.8     # zwei schwache Folgen hintereinander beenden eine Serie
+
+ki:
+  gemini_modelle: [gemini-flash-latest, gemini-3.8-flash]
+  cloudflare_textmodelle: ["@cf/mistralai/mistral-small-3.1-24b-instruct", "@cf/meta/llama-3.3-70b-instruct-fp8-fast"]
+  cloudflare_bildmodell: "@cf/black-forest-labs/flux-1-schnell"
