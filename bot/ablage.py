@@ -28,5 +28,7 @@ def aufraeumen(jetzt, tage=7):
     if r.returncode:
         return
     for a in json.loads(r.stdout)["assets"]:
+        if a["name"].startswith("film-"):      # Rohclips eines Films, der über mehrere Tage entsteht
+            continue
         if datetime.fromisoformat(a["createdAt"].replace("Z", "+00:00")) < jetzt - timedelta(days=tage):
             _gh("release", "delete-asset", TAG, a["name"], "-R", repo, "-y", pruefen=False)

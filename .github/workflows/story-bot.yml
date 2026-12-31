@@ -8,10 +8,10 @@ on:
       modus:
         description: Was soll passieren?
         type: choice
-        options: [pruefen, probe, animation, bilder, veroeffentlichen]
+        options: [pruefen, probe, animation, bilder, clips, veroeffentlichen]
         default: pruefen
       szenen:
-        description: "Nur bei bilder: Szenennummern, z. B. 3,7 (leer = alle)"
+        description: "Nur bei bilder und clips: Szenennummern, z. B. 3,7 (leer = alle)"
         default: ""
 permissions:
   contents: write
@@ -48,6 +48,7 @@ jobs:
             probe)   python -u -m bot --probe ;;
             animation) python -u -m bot.animation ;;
             bilder) python -u -m bot.bilder "$SZENEN" ;;
+            clips)  python -u -m bot.clips "$SZENEN" ;;
             *)       python -u -m bot ;;
           esac
       - name: Probevideo zum Herunterladen
