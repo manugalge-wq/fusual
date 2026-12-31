@@ -46,11 +46,11 @@ def _raum(name):
     return Client(name, token=token)
 
 
-def wan(bild, bewegung, ziel, sekunden=5.0):
+def wan(bild, bewegung, ziel, sekunden=5.0, schritte=8):
     """Wan 2.2 14B"""
     from gradio_client import handle_file
     erg = _raum("zerogpu-aoti/wan2-2-fp8da-aoti-faster").predict(
-        input_image=handle_file(str(bild)), prompt=bewegung, negative_prompt=NEGATIV, steps=8, duration_seconds=sekunden,
+        input_image=handle_file(str(bild)), prompt=bewegung, negative_prompt=NEGATIV, steps=schritte, duration_seconds=sekunden,
         guidance_scale=1, guidance_scale_2=1, seed=42, randomize_seed=True, api_name="/generate_video")
     shutil.copy(_pfad(erg), ziel)
 

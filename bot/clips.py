@@ -36,7 +36,14 @@ def main(auswahl=""):
         with tempfile.TemporaryDirectory() as tmp:
             ziel, t = Path(tmp) / name(s["nr"]), time.time()
             try:
-                animation.wan(VORLAGEN / f"{s['nr']:02}.jpg", STIL + s["bewegung"], ziel, float(min(5, s["sekunden"] + 1)))
+                for schritte, sek in ((6, 5.0), (4, 4.0), (4, 3.0)):      # sparsamer, wenn das Kontingent knapp wird
+                    try:
+                        animation.wan(VORLAGEN / f"{s['nr']:02}.jpg", STIL + s["bewegung"], ziel, sek, schritte)
+                        break
+                    except Exception as e:
+                        if "quota" not in str(e).lower() or (schritte, sek) == (4, 3.0):
+                            raise
+                        print(f"  Szene {s['nr']} mit {schritte} Schritten, {sek:.0f} s: {str(e)[:110]}")
             except Exception as e:
                 text = " ".join(f"{type(e).__name__}: {e}".split())[:400]
                 print(f"::warning::Szene {s['nr']}: {text}")
