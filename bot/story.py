@@ -74,6 +74,7 @@ def drehbuch(cfg, story):
 - Genau {g['szenen']} Szenen, zusammen etwa {g['woerter']} gesprochene Wörter.
   Das sind rund {g['woerter'] // g['szenen']} Wörter pro Szene, also meist zwei kurze, einfache Sätze.
 - Szene 1 beginnt mitten im Problem und macht sofort neugierig. Keine Begrüßung.
+- Szene 1 oder 2 sagt klar, was die Hauptfigur will und warum es ihr so wichtig ist.
 - Zahlen ausschreiben, keine Emojis im gesprochenen Text.
 - "bild": englische Bildbeschreibung, was genau zu sehen ist. Figuren beim Namen nennen. Keine Schrift im Bild.
 - "figuren": Name -> genaue englische Beschreibung des Aussehens (Art, Alter, Farben, Kleidung).
@@ -83,25 +84,30 @@ Antworte nur als JSON:
 "figuren": {{"Name": "english description"}}, "zusammenfassung": "2 Sätze inklusive Ende",
 "szenen": [{{"text": "gesprochen", "bild": "english"}}]}}"""
     mangel = ""
-    for _ in range(3):
-        d = ki.frage(cfg, basis + (f"\n\nDer letzte Entwurf wurde abgelehnt: {mangel}" if mangel else ""),
+    for versuch in range(3):
+        d = ki.frage(cfg, basis + (f"\n\nDein letzter Entwurf hatte diesen Mangel, behebe ihn: {mangel}" if mangel else ""),
                      lambda x: _pruefe_drehbuch(cfg, x))
         text = "\n".join(s["text"] + " [Bild: " + s["bild"] + "]" for s in d["szenen"])
-        urteil = ki.frage(cfg, f"""Prüfe dieses Drehbuch streng gegen die Regeln.
+        urteil = ki.frage(cfg, f"""Prüfe das Drehbuch für ein Kurzvideo von etwa 50 Sekunden.
 {REGELN}
-- Handlung logisch und verständlich, fehlerfreies {g['sprache']}.
 
 Titel: {d['titel']}
 {text}
 
-Antworte nur als JSON: {{"ok": true oder false, "mangel": "was falsch ist, sonst leer"}}""",
-                          lambda x: {"ok": x["ok"] is True, "mangel": str(x.get("mangel", ""))})
-        if urteil["ok"]:
+1. "regelverstoss": true nur, wenn eine der festen Regeln klar verletzt ist, zum Beispiel kein gutes Ende.
+2. "gut": false nur bei groben Schwächen: Handlung widersprüchlich, Ziel der Hauptfigur unklar oder
+   deutliche Fehler im {g['sprache']}. Eine ausführliche Einführung ist in 50 Sekunden nicht nötig.
+Antworte nur als JSON: {{"regelverstoss": true oder false, "gut": true oder false, "mangel": "was genau zu ändern ist, sonst leer"}}""",
+                          lambda x: {"verstoss": x["regelverstoss"] is not False, "gut": x["gut"] is True,
+                                     "mangel": str(x.get("mangel", ""))})
+        # Regelverstöße blockieren immer, reine Stilkritik nur, solange noch nachgebessert werden kann
+        if not urteil["verstoss"] and (urteil["gut"] or versuch == 2):
             if folge > 1:   # Figuren bleiben über alle Folgen gleich
                 d["figuren"] = {**d["figuren"], **story["figuren"]}
             return d
         mangel = urteil["mangel"]
-    raise ki.KIFehler(f"Drehbuch dreimal abgelehnt: {mangel}")
+        print(f"  Drehbuch wird überarbeitet: {mangel[:200]}")
+    raise ki.KIFehler(f"Drehbuch verstößt gegen die Regeln: {mangel}")
 
 
 def bildprompt(cfg, d, szene):

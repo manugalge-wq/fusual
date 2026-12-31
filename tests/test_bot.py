@@ -63,7 +63,7 @@ def test_ganzer_tageslauf(monkeypatch, tmp_path):
     def frage(cfg, prompt, pruefen=lambda d: d, **_):
         if '"ideen"' in prompt:
             return pruefen({"ideen": [{"titel": f"I{n}", "idee": "x", "chance": 90 - 8 * n} for n in range(12)]})
-        return pruefen({"ok": True} if "Prüfe" in prompt else json.loads(json.dumps(DREHBUCH)))
+        return pruefen({"regelverstoss": False, "gut": True} if "Prüfe" in prompt else json.loads(json.dumps(DREHBUCH)))
 
     def bild(cfg, prompt, ziel, **_):
         assert "small brown dog" in prompt
@@ -154,3 +154,17 @@ def test_ki_bekommt_grund_und_bessert_nach(monkeypatch):
     monkeypatch.setattr(ki, "_cf_text", antwort)
     assert ki.frage(CFG, "los", lambda x: story._pruefe_drehbuch(CFG, x))["titel"]
     assert len(fragen) == 2 and "2 Szenen statt 8" in fragen[1]
+
+
+@pytest.mark.parametrize("verstoss,klappt", [(False, True), (True, False)])
+def test_stilkritik_blockiert_nicht_regelverstoss_schon(monkeypatch, verstoss, klappt):
+    def frage(cfg, prompt, pruefen):
+        if "Prüfe" in prompt:
+            return pruefen({"regelverstoss": verstoss, "gut": False, "mangel": "m"})
+        return pruefen(json.loads(json.dumps(DREHBUCH)))
+    monkeypatch.setattr(ki, "frage", frage)
+    if klappt:
+        assert story.drehbuch(CFG, mach(1, folgen=0))["titel"]
+    else:
+        with pytest.raises(ki.KIFehler):
+            story.drehbuch(CFG, mach(1, folgen=0))
