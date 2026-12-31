@@ -133,4 +133,4 @@ def bildprompt(cfg, d, szene):
     return f"{cfg['geschichten']['bildstil'].strip()}. {szene['bild']}. " + \
            (f"Characters: {'; '.join(dabei)}. " if dabei else "") + \
            ("Same characters and design as in the reference image, but in the new scene. " if dabei else "") + \
-           "Vertical composition. No text, no letters, no watermark."
+           "Each character appears exactly once, faces fully visible in the upper half. Vertical composition. No text, no letters, no watermark."

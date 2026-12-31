@@ -76,7 +76,7 @@ class Szene:
         gewicht = np.where(d > 0.6, d, 0) * np.linspace(1.6, 0.1, 518)[:, None] + 1e-6
         ys, xs = np.mgrid[0:518, 0:518] / 517
         self.fx = float(np.clip((gewicht * xs).sum() / gewicht.sum(), 0.33, 0.67))
-        self.fy = float(np.clip((gewicht * ys).sum() / gewicht.sum(), 0.32, 0.62))
+        self.fy = float(np.clip((gewicht * ys).sum() / gewicht.sum(), 0.32, 0.40))   # nicht tiefer, sonst fehlt der Kopf
         self.stimmung, self.seite = stimmung, 1 if nummer % 2 else -1
         z = np.random.default_rng(nummer)
         self.teilchen = z.random((46, 4))
