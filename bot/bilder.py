@@ -18,14 +18,19 @@ from . import ablage, ki
 WURZEL = Path(__file__).resolve().parent.parent
 FILM = WURZEL / "filme" / "stufen.json"
 VORLAGEN = WURZEL / "state" / "filme" / "stufen"      # wird mit dem Stand gespeichert
-STIL = ("Hand-drawn 2D anime film still, traditional cel animation, clean confident ink lines, flat cel shading with two tones, "
+STIL = ("Hand-drawn 2D anime film still, traditional cel animation, clean confident ink lines, flat cel shading with two tones, expressive natural body language, "
         "detailed hand-painted gouache background, cinematic composition, natural film colours, not 3D, not glossy, not a photo")
 ENDE = "Every character is fully clothed. Vertical composition. No text, no letters, no signs, no watermark."
-TREPPE = {8: 1, 9: 1, 16: 1}      # gleicher Ort wie Szene 1
+TREPPE = (8, 9, 16)      # gleicher Ort: leeres Treppenhaus als Vorlage
+ORT = ("Empty narrow old apartment stairwell without any people, worn wooden steps, brown wooden banister, cracked grey plaster walls, "
+       "one small landing window, low-angle view up the stairs, soft daylight")
 
 
-def klein(pfad):
+def klein(pfad, kopf=False):
+    """Vorlage unter 512 Pixel. kopf: nur Kopf und Oberkörper, sonst übernimmt die KI auch die steife Haltung."""
     b = cv2.imread(str(pfad))
+    if kopf:
+        b = b[:int(len(b) * .5), int(b.shape[1] * .14):int(b.shape[1] * .86)]
     f = 511 / max(b.shape[:2])
     return cv2.imencode(".jpg", cv2.resize(b, None, fx=f, fy=f, interpolation=cv2.INTER_AREA), [cv2.IMWRITE_JPEG_QUALITY, 92])[1].tobytes()
 
@@ -40,7 +45,8 @@ def prompt(film, szene, figuren, ort):
         text = re.sub(rf"\b{n}\b", f"the {_kurz(film, n)}", text)
     teile = [STIL, text]
     for i, n in enumerate(figuren):
-        teile.append(f"The {_kurz(film, n)} is exactly the character from image {i}: {film['figuren'][n]}")
+        teile.append(f"The {_kurz(film, n)} has the face, fur and clothes of the character in image {i}, but a completely different pose, "
+                     f"seen as described above: {film['figuren'][n]}. Only one of him or her, at most one tail")
     if ort:
         teile.append(f"Same staircase, walls and banister as in image {len(figuren)}, but with the camera angle and light described above")
     return ". ".join(t.strip().rstrip(".") for t in teile) + ". " + ENDE
@@ -62,13 +68,14 @@ def main(auswahl=""):
             ki.bild(cfg, f"{STIL}. Character design sheet, one single character, full body, standing, front view, neutral pose, "
                          f"plain light grey background: {aussehen}. {ENDE}", VORLAGEN / f"{n}.jpg")
             print(f"Figur {n} fertig")
+    if not (VORLAGEN / "Ort.jpg").exists():
+        ki.bild(cfg, f"{STIL}. {ORT}. {ENDE}", VORLAGEN / "Ort.jpg")
     for s in film["szenen"]:
         if s["nr"] not in nummern:
             continue
         figuren = namen(film, s)
-        ort = VORLAGEN / f"{TREPPE[s['nr']]:02}.jpg" if s["nr"] in TREPPE else None
-        ort = ort if ort and ort.exists() else None
-        vorlagen = [klein(VORLAGEN / f"{n}.jpg") for n in figuren] + ([klein(ort)] if ort else [])
+        ort = VORLAGEN / "Ort.jpg" if s["nr"] in TREPPE else None
+        vorlagen = [klein(VORLAGEN / f"{n}.jpg", kopf=True) for n in figuren] + ([klein(ort)] if ort else [])
         try:
             ki.bild(cfg, prompt(film, s, figuren, ort), VORLAGEN / f"{s['nr']:02}.jpg", vorlagen)
             print(f"Szene {s['nr']} fertig")
