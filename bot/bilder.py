@@ -16,8 +16,9 @@ import yaml
 from . import ablage, ki
 
 WURZEL = Path(__file__).resolve().parent.parent
-FILM = WURZEL / "filme" / "stufen.json"
-VORLAGEN = WURZEL / "state" / "filme" / "stufen"      # wird mit dem Stand gespeichert
+NAME = os.environ.get("FILM", "").strip() or "stufen3d"
+FILM = WURZEL / "filme" / f"{NAME}.json"
+VORLAGEN = WURZEL / "state" / "filme" / NAME      # wird mit dem Stand gespeichert
 STIL = ("Hand-drawn 2D anime film still, traditional cel animation, clean confident ink lines, flat cel shading with two tones, expressive natural body language, "
         "detailed hand-painted gouache background, cinematic composition, natural film colours, not 3D, not glossy, not a photo")
 ENDE = "Every character is fully clothed. Vertical composition. No text, no letters, no signs, no watermark."
@@ -43,7 +44,7 @@ def prompt(film, szene, figuren, ort):
     text = szene["bild"]
     for n in film["figuren"]:
         text = re.sub(rf"\b{n}\b", f"the {_kurz(film, n)}", text)
-    teile = [STIL, text]
+    teile = [film.get("stil", STIL), text]
     for i, n in enumerate(figuren):
         teile.append(f"The {_kurz(film, n)} has the face, fur and clothes of the character in image {i}, but a completely different pose, "
                      f"seen as described above: {film['figuren'][n]}. Only one of him or her, at most one tail")
@@ -65,11 +66,11 @@ def main(auswahl=""):
     fehler = 0
     for n, aussehen in film["figuren"].items():
         if not (VORLAGEN / f"{n}.jpg").exists():
-            ki.bild(cfg, f"{STIL}. Character design sheet, one single character, full body, standing, front view, neutral pose, "
+            ki.bild(cfg, f"{film.get('stil', STIL)}. Character design sheet, one single character, full body, standing, front view, neutral pose, "
                          f"plain light grey background: {aussehen}. {ENDE}", VORLAGEN / f"{n}.jpg")
             print(f"Figur {n} fertig")
     if not (VORLAGEN / "Ort.jpg").exists():
-        ki.bild(cfg, f"{STIL}. {ORT}. {ENDE}", VORLAGEN / "Ort.jpg")
+        ki.bild(cfg, f"{film.get('stil', STIL)}. {ORT}. {ENDE}", VORLAGEN / "Ort.jpg")
     for s in film["szenen"]:
         if s["nr"] not in nummern:
             continue

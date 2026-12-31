@@ -11,14 +11,14 @@ import time
 from pathlib import Path
 
 from . import ablage, animation
-from .bilder import FILM, VORLAGEN
+from .bilder import FILM, NAME, VORLAGEN
 
-STIL = ("Hand-drawn 2D anime film, consistent character design, face and clothes stay exactly the same, natural weight and timing, "
+STIL = ("High-end 3D animated feature film, lively exaggerated acting, consistent character design, face and clothes stay exactly the same, natural weight and timing, "
         "one continuous shot. ")
 
 
 def name(nr):
-    return f"film-stufen-{nr:02}.mp4"
+    return f"film-{NAME}-{nr:02}.mp4"
 
 
 def vorhanden():
