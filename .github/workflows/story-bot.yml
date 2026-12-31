@@ -8,8 +8,11 @@ on:
       modus:
         description: Was soll passieren?
         type: choice
-        options: [pruefen, probe, animation, veroeffentlichen]
+        options: [pruefen, probe, animation, bilder, veroeffentlichen]
         default: pruefen
+      szenen:
+        description: "Nur bei bilder: Szenennummern, z. B. 3,7 (leer = alle)"
+        default: ""
 permissions:
   contents: write
 concurrency:
@@ -35,6 +38,7 @@ jobs:
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GH_TOKEN: ${{ github.token }}
           MODUS: ${{ inputs.modus }}
+          SZENEN: ${{ inputs.szenen }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ -z "$BUFFER_API_KEY" ]; then
             echo "::notice::Noch nicht eingerichtet: BUFFER_API_KEY fehlt."; exit 0
@@ -43,6 +47,7 @@ jobs:
             pruefen) python -u -m bot --pruefen ;;
             probe)   python -u -m bot --probe ;;
             animation) python -u -m bot.animation ;;
+            bilder) python -u -m bot.bilder "$SZENEN" ;;
             *)       python -u -m bot ;;
           esac
       - name: Probevideo zum Herunterladen

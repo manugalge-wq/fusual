@@ -99,8 +99,8 @@ def frage(cfg, prompt, pruefen=lambda d: d, warten=time.sleep):
 def _bild_flux2(modell, prompt, referenz):
     """FLUX.2 nimmt Formulardaten, Hochformat und ein Referenzbild für gleichbleibende Figuren."""
     felder = {"prompt": (None, prompt), "width": (None, "768"), "height": (None, "1344")}
-    if referenz:
-        felder["input_image_0"] = ("figuren.jpg", referenz, "image/jpeg")
+    for i, r in enumerate([referenz] if isinstance(referenz, bytes) else referenz or []):
+        felder[f"input_image_{i}"] = (f"referenz{i}.jpg", r, "image/jpeg")
     r = requests.post(
         f"https://api.cloudflare.com/client/v4/accounts/{os.environ['CLOUDFLARE_ACCOUNT_ID']}/ai/run/{modell}",
         headers={"Authorization": f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}"}, files=felder, timeout=180)
@@ -109,7 +109,7 @@ def _bild_flux2(modell, prompt, referenz):
 
 
 def bild(cfg, prompt, ziel, referenz=None, warten=time.sleep):
-    """referenz: JPEG-Bytes mit den Figuren oder None."""
+    """referenz: JPEG-Bytes, eine Liste davon (höchstens 4) oder None."""
     if not _hat_cloudflare():
         raise KIFehler("CLOUDFLARE_ACCOUNT_ID oder CLOUDFLARE_API_TOKEN fehlt.")
     fehler = []
