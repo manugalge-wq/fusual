@@ -75,7 +75,9 @@ def frage(cfg, prompt, pruefen=lambda d: d, warten=time.sleep):
         hinweis = ""
         for versuch in range(3):
             try:
-                return pruefen(_json_aus(funktion(modell, prompt + hinweis)))
+                ergebnis = pruefen(_json_aus(funktion(modell, prompt + hinweis)))
+                print(f"  Text-KI: {modell}" + (f" (vorher: {'; '.join(fehler)})" if fehler else ""))
+                return ergebnis
             except requests.HTTPError as e:
                 code = e.response.status_code
                 fehler.append(f"{modell}: {_grund(e.response)}")
