@@ -195,3 +195,9 @@ def test_zwei_saetze_werden_ein_szenentext():
     erste = story._pruefe_drehbuch(CFG, d)["szenen"][0]
     assert erste["text"] == "Jede Nacht schleicht Mio heimlich in die kalte Backstube. Denn ohne sein Brot muss die Schwester hungern."
     assert erste["stimmung"] == "spannend"
+
+
+@pytest.mark.parametrize("x", ["a.mp4", ("a.mp4", 42), ({"video": "a.mp4", "subtitles": None}, 42), ({"video": {"path": "a.mp4"}}, 1)])
+def test_animation_pfad(x):
+    from bot import animation
+    assert animation._pfad(x) == Path("a.mp4")

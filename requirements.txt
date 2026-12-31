@@ -5,3 +5,4 @@ sherpa-onnx==1.13.8
 pytest
 onnxruntime
 opencv-python-headless
+gradio_client==2.7.2
