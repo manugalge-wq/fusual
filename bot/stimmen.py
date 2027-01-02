@@ -40,8 +40,14 @@ def sprich(modell, text, person, spiel):
     if r.status_code != 200:
         raise RuntimeError(f"{r.status_code} " + " ".join(r.text.split())[:500])
     d = r.json()["candidates"][0]["content"]["parts"][0]["inlineData"]
-    rate = re.search(r"rate=(\d+)", d["mimeType"])
-    return np.frombuffer(base64.b64decode(d["data"]), "<i2").astype(np.float32) / 32768, int(rate[1]) if rate else 24000
+    roh, art = base64.b64decode(d["data"]), d["mimeType"]
+    if "l16" in art.lower() or "pcm" in art.lower():
+        rate = re.search(r"rate=(\d+)", art)
+        return np.frombuffer(roh, "<i2").astype(np.float32) / 32768, int(rate[1]) if rate else 24000
+    p = subprocess.run(["ffmpeg", "-v", "error", "-i", "-", "-f", "f32le", "-ac", "1", "-ar", "24000", "-"], input=roh, capture_output=True)
+    if p.returncode:
+        raise RuntimeError(f"Tonformat {art}: {p.stderr.decode()[-200:]}")
+    return np.frombuffer(p.stdout, "<f4"), 24000
 
 
 def speichern(ton, sr, ziel):
@@ -77,7 +83,10 @@ def main(auswahl=""):
             gehoert = [(t, max(0.0, z - .2)) for t, z in ohr(np.pad(ton, int(sr * .2)), sr)] if ohr else []
             note = sprecher._aehnlich(s["text"], gehoert) if gehoert else 0.0
             # eine mitgesprochene Anweisung verrät sich durch die Länge
-            if len(ton) / sr <= 1.5 + .13 * len(s["text"]) and (beste is None or note > beste[0]):
+            if len(ton) / sr > 2.5 + .13 * len(s["text"]):
+                print(f"  Szene {s['nr']} {wege[0]}: zu lang, {len(ton) / sr:.1f} s: {''.join(t for t, _ in gehoert)[:200]!r}")
+                wege.append(wege.pop(0))      # nicht dreimal dasselbe Modell verbrauchen
+            elif beste is None or note > beste[0]:
                 beste = (note, ton, sr, gehoert, wege[0])
             if beste and (beste[0] >= .85 or len(s["text"]) < 12):
                 break
