@@ -25,7 +25,7 @@ REGIE = {
     3: ("action", [("regen", 0, .8), ("schritte", 0, 1.0)]),
     4: ("action", [("papier", 0.1, 1.0)]),
     5: ("ruhig", []),
-    6: ("action", [("whoosh", 0.3, .7), ("sandsack", 0.6, 1.0), ("treffer", 1.5, .8), ("einschlag", 2.0, .7)]),
+    6: ("action", [("sandsack", 0.15, 1.0), ("sandsack", 0.6, .9), ("whoosh", 2.0, .8), ("treffer", 2.5, .9), ("einschlag", 2.8, .8)]),
     7: ("spannend", []),
     8: ("action", [("schritte", 0, 1.0)]),
     9: ("hoffnung", []),
@@ -36,8 +36,9 @@ REGIE = {
     14: ("ruhig", [("einschlag", 2.2, 1.0), ("ringglocke3", 2.4, .8), ("jubel", 2.5, 1.0)]),
     15: ("triumph", []),
 }
-SPAET = {6: 1.6, 13: 0.3, 14: 0.5}      # hier kommt erst die Handlung, dann das Wort
-MINDEST = {3: 2.4, 6: 3.4, 8: 2.8, 11: 2.6, 13: 2.0, 14: 3.6, 15: 3.4}
+START = {1: 0.9, 2: 1.7, 4: 0.0, 5: 0.4, 6: 0.0, 7: 0.8}      # hier stimmt die Mimik, sonst sucht der Schnitt selbst
+SPAET = {6: 2.9, 13: 0.3, 14: 0.5}      # hier kommt erst die Handlung, dann das Wort
+MINDEST = {3: 2.4, 4: 2.0, 6: 4.0, 8: 2.8, 11: 2.6, 13: 2.0, 14: 3.6, 15: 3.4}
 MUSIK = [(1, 4, "melancholisch"), (5, 9, "aufbau"), (10, 14, "kampf"), (15, 15, "hoffnung")]
 LAUFEND = ("regen", "publikum", "schritte", "uhr", "herzschlag")
 
@@ -86,7 +87,7 @@ def main(clips, ziel):
             fluss.fluessig(clip, halb, FPS)
             halb.rename(glatt)
         dauer = round(max(laenge, MINDEST.get(nr, 1.8)) * FPS) / FPS
-        start, _ = montage.bestes_stueck(glatt, dauer)
+        start = START[nr] if nr in START else montage.bestes_stueck(glatt, dauer)[0]
         geraeusche += [(zeit + v, g, laut, max(.3, dauer - v) if g in LAUFEND else None) for g, v, laut in laute if v < dauer]
         plan.append(dict(nr=nr, start=zeit, dauer=dauer, ab=start, clip=glatt))
         zeit += dauer
