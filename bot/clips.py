@@ -3,14 +3,16 @@
 python -m bot.clips ["3,7"]    genannte Szenen neu, sonst alle noch fehlenden. Rohclips liegen im Release "videos".
 """
 import json
+import math
 import os
 import re
+import subprocess
 import sys
 import tempfile
 import time
 from pathlib import Path
 
-from . import ablage, animation, bilder
+from . import ablage, animation, bilder, stimmen
 from .bilder import FILM, NAME, VORLAGEN
 
 STIL = ("High-end 3D animated feature film, lively exaggerated acting, consistent character design, face and clothes stay exactly the same, natural weight and timing, "
@@ -24,6 +26,21 @@ def name(nr):
 def vorhanden():
     r = ablage._gh("release", "view", ablage.TAG, "-R", os.environ["GITHUB_REPOSITORY"], "--json", "assets", pruefen=False)
     return {a["name"] for a in json.loads(r.stdout)["assets"]} if not r.returncode else set()
+
+
+def lippen(s, ziel, tmp):
+    """Sprechszene: erst die Aufnahme, dann das Gesicht genau dazu."""
+    ton = stimmen.ORDNER / f"{s['nr']:02}.flac"
+    if not ton.exists():
+        raise RuntimeError("Stimme fehlt, zuerst bot.stimmen")
+    laut = json.loads((ton.parent / "zeiten.json").read_text("utf-8"))[str(s["nr"])]["sekunden"]
+    sek = max(3, math.ceil(stimmen.VOR + laut + stimmen.NACH))
+    spur = Path(tmp) / "spur.wav"
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(ton), "-af", f"adelay={round(stimmen.VOR * 1000)}:all=1,apad=whole_dur={sek}",
+                    "-ar", "48000", str(spur)], check=True)
+    animation.ltx(VORLAGEN / f"{s['nr']:02}.jpg", f"{STIL}{s['bewegung']}. The character says in German: \"{s['text']}\" "
+                  "with clearly articulated lip movements perfectly synchronized to the speech, mouth closed before and after speaking, "
+                  "face stays visible and towards the camera.", ziel, spur, sek)
 
 
 def main(auswahl=""):
@@ -40,7 +57,9 @@ def main(auswahl=""):
         with tempfile.TemporaryDirectory() as tmp:
             ziel, t = Path(tmp) / name(s["nr"]), time.time()
             try:
-                for schritte, sek in ((4, 4.0), (4, 3.0)):      # sparsamer, wenn das Kontingent knapp wird
+                if s.get("lippen"):
+                    lippen(s, ziel, tmp)
+                for schritte, sek in () if s.get("lippen") else ((4, 4.0), (4, 3.0)):      # sparsamer, wenn das Kontingent knapp wird
                     try:
                         animation.wan(VORLAGEN / f"{s['nr']:02}.jpg", STIL + s["bewegung"], ziel, sek, schritte)
                         break

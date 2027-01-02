@@ -55,13 +55,14 @@ def wan(bild, bewegung, ziel, sekunden=5.0, schritte=8):
     shutil.copy(_pfad(erg), ziel)
 
 
-def ltx(bild, bewegung, ziel):
-    """LTX-2.5"""
+def ltx(bild, bewegung, ziel, ton=None, sekunden=3):
+    """LTX-2.5. ton: fertige Tonspur, die Lippen bewegen sich dazu."""
     from gradio_client import handle_file
     raum = _raum("alexnasa/ltx-2-TURBO")
+    mehr = dict(duration=sekunden, audio_path=handle_file(str(ton)), enhance_prompt=False) if ton else {}
     try:
         erg = raum.predict(first_frame=handle_file(str(bild)), end_frame=None, prompt=bewegung, generation_mode="Image-to-Video",
-                           width=704, height=1280, randomize_seed=True, api_name="/generate_video")
+                           width=704, height=1280, randomize_seed=True, api_name="/generate_video", **mehr)
     except (TypeError, ValueError):   # Felder haben sich geändert: Beschreibung ins Protokoll
         raum.view_api()
         raise

@@ -16,7 +16,9 @@
    "ort": true,
    "bild": "Medium close-up, face clearly visible: Mutter sits exhausted on the stairs holding the banister, one hand on her chest, forcing a brave smile; pale morning light",
    "bewegung": "She breathes heavily, looks up, speaks with a brave smile and waves her hand telling someone to go; gentle handheld camera",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "out of breath, hiding her pain, tender and encouraging",
+   "lippen": true
   },
   {
    "nr": 2,
@@ -25,7 +27,9 @@
    "ort": false,
    "bild": "Medium close-up, face clearly visible: Vater slumps at a kitchen table at night, head propped on one hand, an unlabelled green bottle beside him, tired eyes; cold window light and one warm lamp",
    "bewegung": "He sighs, speaks grumpily, turns his face away and waves his hand dismissively; camera slowly moves in",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "bitter, exhausted, quietly dismissive",
+   "lippen": true
   },
   {
    "nr": 3,
@@ -34,7 +38,9 @@
    "ort": false,
    "bild": "Low-angle shot from the front: Held sprints straight toward the viewer in a dramatic running pose, body leaning far forward, one knee high, arms pumping, panicked face with open mouth, water splashing from the cobblestones; rainy grey morning street with old houses",
    "bewegung": "He sprints full speed toward the viewer, splashing through puddles, shouting in panic; camera races backwards in front of him",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "panicked, shouting while running",
+   "lippen": false
   },
   {
    "nr": 4,
@@ -43,7 +49,9 @@
    "ort": false,
    "bild": "Close-up: Held in a warehouse holds a blank white letter below his chin, mouth wide open in shock, eyebrows raised, eyes huge; tall shelves blurred behind, cold neon light with a warm rim light",
    "bewegung": "His eyes dart across the letter, his jaw drops, he shouts one word and crumples the paper with both hands; camera pushes in fast",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "shocked, disbelieving outburst",
+   "lippen": true
   },
   {
    "nr": 5,
@@ -52,7 +60,9 @@
    "ort": false,
    "bild": "Medium close-up, face clearly visible: Trainerin in an old basement boxing gym, thumb pointing over her shoulder at a broom, one eyebrow raised, dry amused look; warm lamps, boxing ring blurred behind",
    "bewegung": "She speaks dryly, points with her thumb over her shoulder and shrugs; slight camera move around her",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "bone-dry, unimpressed, short amused pause between the sentences",
+   "lippen": true
   },
   {
    "nr": 6,
@@ -61,7 +71,9 @@
    "ort": false,
    "bild": "Side view, full body: Held in the basement gym swings a clumsy wild punch at a big brown leather heavy bag, tongue sticking out in concentration, broom leaning on the brick wall; one warm hanging lamp, floating dust",
    "bewegung": "He punches the bag, the bag swings away, swings back and knocks him off his feet onto his bottom, his legs fly up; static camera, comedic timing",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "short comical yelp of pain",
+   "lippen": false
   },
   {
    "nr": 7,
@@ -70,7 +82,9 @@
    "ort": false,
    "bild": "Close shot from the waist up: Trainerin leans on the ring ropes, bursting into laughter, eyes squeezed, warm lamp light, dark gym blurred behind",
    "bewegung": "She laughs, wipes her eye, then points a finger at the viewer and speaks firmly; camera pushes in slightly",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "amused first, then a firm order",
+   "lippen": true
   },
   {
    "nr": 8,
@@ -79,7 +93,9 @@
    "ort": true,
    "bild": "High-angle shot from the upper landing: Held runs up the stairs toward the viewer, one knee high, one hand pulling on the banister, sweat flying, determined face with open mouth; golden dawn light",
    "bewegung": "He runs up the stairs powerfully toward the viewer, counting out loud, sweat drops flying; camera moves back up the stairs with him",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "panting, counting out loud, proud of every number",
+   "lippen": false
   },
   {
    "nr": 9,
@@ -88,7 +104,9 @@
    "ort": true,
    "bild": "Medium close-up, face clearly visible: Vater stands on the stairs, clean-shaven and upright, holding up a small old brown suitcase, eyes wet, shy hopeful smile; first golden sunlight through the window",
    "bewegung": "He swallows, speaks quietly, nods and lifts the suitcase a little; slow camera push toward his face",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "ashamed but hopeful, close to tears, quiet",
+   "lippen": true
   },
   {
    "nr": 10,
@@ -97,7 +115,9 @@
    "ort": false,
    "bild": "Extreme low-angle shot in a boxing ring: Gegner leans down toward the viewer with a mean grin, both huge black gloves raised, filling the whole frame; bright spotlights behind him, cheering blurred crowd",
    "bewegung": "He leans down to the viewer grinning, speaks mockingly and slams his gloves together; camera shakes slightly on the impact",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "mocking, slow, menacing grin",
+   "lippen": true
   },
   {
    "nr": 11,
@@ -106,7 +126,8 @@
    "ort": false,
    "bild": "Boxing ring, side view, full body: Held with dark-red boxing gloves is thrown backwards through the air against the ring ropes, eyes wide, sweat drops flying, hoodie flapping; hard spotlights, blurred crowd",
    "bewegung": "He flies backwards into the ropes, the ropes bend, he slides down to the canvas and shakes his dizzy head; camera follows him",
-   "sekunden": 4
+   "sekunden": 4,
+   "lippen": false
   },
   {
    "nr": 12,
@@ -115,7 +136,9 @@
    "ort": false,
    "bild": "Medium close-up, face clearly visible: Mutter stands in the audience directly behind the boxing ring, both hands gripping the red ring rope in front of her, shouting passionately, eyes blazing; warm spotlight, blurred crowd behind",
    "bewegung": "She shakes the ropes with both hands and shouts with all her strength; camera pushes in fast to her face",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "screaming with all her strength, passionate, motivating",
+   "lippen": true
   },
   {
    "nr": 13,
@@ -124,7 +147,9 @@
    "ort": false,
    "bild": "Dramatic foreshortened low-angle action shot in a boxing ring: Held throws a mighty right punch toward the viewer, dark-red glove huge in the foreground, his body twisted behind it, roaring face, hood flying; bright backlight, dust, blurred crowd",
    "bewegung": "He winds up and throws a powerful punch straight at the viewer, roaring, the glove fills the frame; camera shakes on impact",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "roaring battle cry, triumphant",
+   "lippen": false
   },
   {
    "nr": 14,
@@ -133,7 +158,9 @@
    "ort": false,
    "bild": "Boxing ring, medium shot: Gegner stands dazed on wobbly legs, eyes crossed, cheeks puffed, arms hanging down, alone in the ring; bright spotlights, blurred cheering crowd",
    "bewegung": "He wobbles left and right, then topples slowly backwards like a tree and hits the canvas in a cloud of dust, the ring bounces; static camera",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "tiny, dazed, comically small voice",
+   "lippen": false
   },
   {
    "nr": 15,
@@ -142,7 +169,9 @@
    "ort": true,
    "bild": "Medium shot, chest up: Mutter arrives on the top landing holding the banister, laughing with relief, cheeks glowing, eyes shining; golden evening light, warm bright doorway behind her",
    "bewegung": "She takes the last step, throws both arms up and laughs happily while speaking; camera slowly pulls back",
-   "sekunden": 4
+   "sekunden": 4,
+   "spiel": "exhausted, overjoyed, laughing, proud",
+   "lippen": true
   }
  ],
  "begruendung": "Ohne Erzähler: jede Einstellung ist Handlung oder gesprochener Dialog.",
@@ -153,5 +182,27 @@
   "Vater": "father",
   "Trainerin": "coach",
   "Gegner": "giant boxer"
+ },
+ "stimmen": {
+  "Held": {
+   "stimme": "Puck",
+   "rolle": "young man, 23, warm, energetic, a little cheeky"
+  },
+  "Mutter": {
+   "stimme": "Sulafat",
+   "rolle": "loving mother, 55, physically weak but warm and stubborn"
+  },
+  "Vater": {
+   "stimme": "Algenib",
+   "rolle": "father, 58, gravelly low voice, tired"
+  },
+  "Trainerin": {
+   "stimme": "Gacrux",
+   "rolle": "tough boxing coach woman, 62, dry humour"
+  },
+  "Gegner": {
+   "stimme": "Orus",
+   "rolle": "gigantic boxer, deep booming voice"
+  }
  }
 }
