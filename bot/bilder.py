@@ -16,7 +16,7 @@ import yaml
 from . import ablage, ki
 
 WURZEL = Path(__file__).resolve().parent.parent
-NAME = os.environ.get("FILM", "").strip() or "stufen3d"
+NAME = os.environ.get("FILM", "").strip() or "menschen"
 FILM = WURZEL / "filme" / f"{NAME}.json"
 VORLAGEN = WURZEL / "state" / "filme" / NAME      # wird mit dem Stand gespeichert
 STIL = ("Hand-drawn 2D anime film still, traditional cel animation, clean confident ink lines, flat cel shading with two tones, expressive natural body language, "
@@ -45,8 +45,8 @@ def prompt(film, szene, figuren, ort):
         text = re.sub(rf"\b{n}\b", f"the {_kurz(film, n)}", text)
     teile = [film.get("stil", STIL), text]
     for i, n in enumerate(figuren):
-        teile.append(f"The {_kurz(film, n)} has the face, fur and clothes of the character in image {i}, but a completely different pose, "
-                     f"seen as described above: {film['figuren'][n]}. Only one of him or her, at most one tail")
+        teile.append(f"The {_kurz(film, n)} has the same face, hair or fur and clothes as the character in image {i}, but a completely different pose, "
+                     f"seen as described above: {film['figuren'][n]}. Only one of him or her" + ("" if "kurz" in film else ", at most one tail"))
     if ort:
         teile.append(f"Same staircase, walls and banister as in image {len(figuren)}, but with the camera angle and light described above")
     return ". ".join(t.strip().rstrip(".") for t in teile) + ". " + ENDE
@@ -54,7 +54,7 @@ def prompt(film, szene, figuren, ort):
 
 def _kurz(film, name):
     return {"Panda": "young red panda man", "Mutter": "red panda mother", "Vater": "red panda father",
-            "Trainerin": "badger woman", "Nashorn": "rhinoceros boxer"}[name]
+            "Trainerin": "badger woman", "Nashorn": "rhinoceros boxer", **film.get("kurz", {})}[name]
 
 
 def main(auswahl=""):

@@ -3,7 +3,6 @@ on:
   schedule:
     - cron: "17 2 * * *"      # jede Nacht, geplant wird dann für den ganzen Tag
     - cron: "17 9 * * *"      # Ersatzlauf, falls nachts etwas schiefging
-    - cron: "43 15 * * *"     # Filmszenen animieren, sobald das Gratis-Kontingent wieder da ist
   workflow_dispatch:
     inputs:
       modus:
@@ -38,7 +37,7 @@ jobs:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
           HF_TOKEN: ${{ secrets.HF_TOKEN }}
           GH_TOKEN: ${{ github.token }}
-          MODUS: ${{ github.event.schedule == '43 15 * * *' && 'clips' || inputs.modus }}
+          MODUS: ${{ inputs.modus }}
           SZENEN: ${{ inputs.szenen }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = schedule ] && [ "$MODUS" != clips ] && [ -z "$BUFFER_API_KEY" ]; then
