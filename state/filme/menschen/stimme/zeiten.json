@@ -189,5 +189,183 @@
     5.0
    ]
   ]
+ },
+ "1": {
+  "text": "Geh arbeiten, Junge. Ich schaff das schon.",
+  "sekunden": 4.01,
+  "modell": "gemini-3.1-flash-tts-preview",
+  "note": 0.92,
+  "worte": [
+   [
+    "Geh",
+    0.0,
+    0.75
+   ],
+   [
+    "arbeiten,",
+    0.75,
+    1.73
+   ],
+   [
+    "Junge.",
+    1.73,
+    2.45
+   ],
+   [
+    "Ich",
+    2.45,
+    2.8
+   ],
+   [
+    "schaff",
+    2.8,
+    3.32
+   ],
+   [
+    "das",
+    3.32,
+    3.7
+   ],
+   [
+    "schon.",
+    3.7,
+    4.01
+   ]
+  ]
+ },
+ "2": {
+  "text": "Lass mich einfach in Ruhe.",
+  "sekunden": 2.52,
+  "modell": "gemini-3.1-flash-tts-preview",
+  "note": 1.0,
+  "worte": [
+   [
+    "Lass",
+    0.0,
+    0.6
+   ],
+   [
+    "mich",
+    0.6,
+    0.93
+   ],
+   [
+    "einfach",
+    0.93,
+    1.62
+   ],
+   [
+    "in",
+    1.62,
+    1.92
+   ],
+   [
+    "Ruhe.",
+    1.92,
+    2.52
+   ]
+  ]
+ },
+ "3": {
+  "text": "Nicht schon wieder zu spät!",
+  "sekunden": 1.6,
+  "modell": "gemini-3.1-flash-tts-preview",
+  "note": 1.0,
+  "worte": [
+   [
+    "Nicht",
+    0.0,
+    0.3
+   ],
+   [
+    "schon",
+    0.3,
+    0.69
+   ],
+   [
+    "wieder",
+    0.69,
+    1.06
+   ],
+   [
+    "zu",
+    1.06,
+    1.26
+   ],
+   [
+    "spät!",
+    1.26,
+    1.6
+   ]
+  ]
+ },
+ "4": {
+  "text": "Gekündigt?!",
+  "sekunden": 1.15,
+  "modell": "gemini-2.5-flash-preview-tts",
+  "note": 1.0,
+  "worte": [
+   [
+    "Gekündigt?!",
+    0.0,
+    1.15
+   ]
+  ]
+ },
+ "5": {
+  "text": "Du suchst Arbeit? Da steht der Besen.",
+  "sekunden": 2.78,
+  "modell": "gemini-2.5-flash-preview-tts",
+  "note": 0.98,
+  "worte": [
+   [
+    "Du",
+    0.0,
+    0.26
+   ],
+   [
+    "suchst",
+    0.26,
+    0.75
+   ],
+   [
+    "Arbeit?",
+    0.75,
+    1.44
+   ],
+   [
+    "Da",
+    1.44,
+    1.7
+   ],
+   [
+    "steht",
+    1.7,
+    2.14
+   ],
+   [
+    "der",
+    2.14,
+    2.33
+   ],
+   [
+    "Besen.",
+    2.33,
+    2.78
+   ]
+  ]
+ },
+ "6": {
+  "text": "Au!",
+  "sekunden": 0.5,
+  "modell": "gemini-2.5-flash-preview-tts",
+  "note": 0.0,
+  "worte": [
+   [
+    "Au!",
+    0.0,
+    0.5
+   ]
+  ]
  }
 }
