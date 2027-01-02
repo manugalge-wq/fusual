@@ -1,0 +1,193 @@
+{
+ "7": {
+  "text": "Du schlägst furchtbar. Morgen, sechs Uhr.",
+  "sekunden": 5.52,
+  "modell": "gemini-3.1-flash-tts-preview",
+  "note": 1.0,
+  "worte": [
+   [
+    "Du",
+    0.0,
+    1.23
+   ],
+   [
+    "schlägst",
+    1.23,
+    2.34
+   ],
+   [
+    "furchtbar.",
+    2.34,
+    3.69
+   ],
+   [
+    "Morgen,",
+    3.69,
+    4.31
+   ],
+   [
+    "sechs",
+    4.57,
+    5.09
+   ],
+   [
+    "Uhr.",
+    5.09,
+    5.52
+   ]
+  ]
+ },
+ "9": {
+  "text": "Ich hole mir Hilfe, mein Sohn.",
+  "sekunden": 3.31,
+  "modell": "gemini-3.1-flash-tts-preview",
+  "note": 0.96,
+  "worte": [
+   [
+    "Ich",
+    0.0,
+    0.77
+   ],
+   [
+    "hole",
+    0.77,
+    1.26
+   ],
+   [
+    "mir",
+    1.26,
+    1.69
+   ],
+   [
+    "Hilfe,",
+    1.69,
+    2.3
+   ],
+   [
+    "mein",
+    2.38,
+    2.8
+   ],
+   [
+    "Sohn.",
+    2.8,
+    3.31
+   ]
+  ]
+ },
+ "10": {
+  "text": "Na, Kleiner?",
+  "sekunden": 1.6,
+  "modell": "gemini-2.5-flash-preview-tts",
+  "note": 1.0,
+  "worte": [
+   [
+    "Na,",
+    0.0,
+    0.62
+   ],
+   [
+    "Kleiner?",
+    0.63,
+    1.6
+   ]
+  ]
+ },
+ "12": {
+  "text": "Steh auf! Das sind nur Stufen!",
+  "sekunden": 3.15,
+  "modell": "gemini-2.5-flash-preview-tts",
+  "note": 0.98,
+  "worte": [
+   [
+    "Steh",
+    0.0,
+    0.69
+   ],
+   [
+    "auf!",
+    0.69,
+    1.19
+   ],
+   [
+    "Das",
+    1.19,
+    1.53
+   ],
+   [
+    "sind",
+    1.53,
+    2.0
+   ],
+   [
+    "nur",
+    2.0,
+    2.41
+   ],
+   [
+    "Stufen!",
+    2.41,
+    3.15
+   ]
+  ]
+ },
+ "13": {
+  "text": "Zweiundsiebzig!",
+  "sekunden": 1.43,
+  "modell": "gemini-2.5-flash-preview-tts",
+  "note": 0.96,
+  "worte": [
+   [
+    "Zweiundsiebzig!",
+    0.0,
+    1.43
+   ]
+  ]
+ },
+ "14": {
+  "text": "Autsch.",
+  "sekunden": 0.82,
+  "modell": "gemini-2.5-flash-preview-tts",
+  "note": 0.22,
+  "worte": [
+   [
+    "Autsch.",
+    0.0,
+    0.82
+   ]
+  ]
+ },
+ "15": {
+  "text": "Zweiundsiebzig! Mit nur zwei Pausen.",
+  "sekunden": 5.0,
+  "modell": "gemini-2.5-flash-preview-tts",
+  "note": 0.95,
+  "worte": [
+   [
+    "Zweiundsiebzig!",
+    0.0,
+    3.05
+   ],
+   [
+    "Mit",
+    3.05,
+    3.54
+   ],
+   [
+    "nur",
+    3.54,
+    4.02
+   ],
+   [
+    "zwei",
+    4.02,
+    4.38
+   ],
+   [
+    "Pausen.",
+    4.38,
+    5.0
+   ]
+  ]
+ }
+}
